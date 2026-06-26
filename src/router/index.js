@@ -3,6 +3,12 @@ import { createWebHistory, createRouter } from 'vue-router'
 import Layout from '@/layout'
 
 /**
+ * 养老护理模块隐藏路由配置
+ * 说明：后端 getRouters 接口过滤了 visible='1' 的菜单，因此详情页在此处配置
+ */
+import nursingHiddenRoutes from './nursingHiddenRoutes'
+
+/**
  * Note: 路由配置项
  *
  * hidden: true                     // 当设置 true 的时候该路由不会再侧边栏出现 如401，login等页面，或者如一些编辑页面/edit/1
@@ -64,7 +70,7 @@ export const constantRoutes = [
     children: [
       {
         path: '/index',
-        component: () => import('@/views/index'),
+        component: () => import('@/views/dashboard/index'),
         name: 'Index',
         meta: { title: '首页', icon: 'dashboard', affix: true }
       }
@@ -157,7 +163,9 @@ export const dynamicRoutes = [
         meta: { title: '修改生成配置', activeMenu: '/tool/gen' }
       }
     ]
-  }
+  },
+  // 养老护理模块隐藏路由
+  ...nursingHiddenRoutes
 ]
 
 const router = createRouter({

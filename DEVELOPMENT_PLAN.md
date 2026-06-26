@@ -1,0 +1,540 @@
+# 中州养老管理平台开发计划书
+
+## 一、项目概述
+
+### 1.1 项目背景
+本项目基于 **RuoYi-Vue3 + Vite** 框架开发，目标是参考 `codeRef` 项目（Vue3智慧养老管理系统），在现有基础管理系统之上，逐步构建一套完整的**智慧养老管理云平台**。
+
+### 1.2 现有技术栈
+| 层级 | 技术 |
+|------|------|
+| 前端框架 | Vue 3 + Vite |
+| UI组件库 | Element Plus |
+| 状态管理 | Pinia |
+| 路由 | Vue Router 4 |
+| 图表库 | ECharts 5 |
+| 后端框架 | Spring Boot |
+| 权限控制 | RBAC + JWT |
+| 代码生成 | Velocity 模板引擎 |
+
+### 1.3 参考项目 (codeRef) 技术特点
+- **组件化设计**：复杂页面拆分为多个子组件（如 dashboard 拆为 TopPanel、MiddleChart、RankList 等）
+- **模块化架构**：按业务域划分 nursing（护理）、serve（服务）两大模块
+- **字典系统**：使用 `proxy.useDict()` 统一管理字典数据
+- **图表封装**：ECharts 按需引入，颜色主题支持动态切换
+- **常量抽离**：配置项和常量单独存放（如 constants.js）
+
+---
+
+## 二、现状分析
+
+### 2.1 当前已实现功能
+
+```
+ ElderlyCare（当前项目）
+ ├── 首页 (index)                       —— 简单卡片式仪表盘
+ ├── 客户管理 (client)
+ │   └── 客户信息                       —— 基础CRUD
+ ├── 预约管理 (appointment)
+ │   ├── 预约登记 (subscribe)           —— 基础CRUD
+ │   └── 来访登记 (comeVisit)           —— 基础CRUD
+ ├── 入退管理 (enterQuit)
+ │   ├── 入住管理 (enter)               —— 列表 + 多步详情
+ │   └── 退住管理 (quit)                —— 基础CRUD
+ ├── 护理管理 (nursing)
+ │   ├── 护理等级 (nursinglevel)
+ │   ├── 护理计划 (nursingplan)
+ │   ├── 护理项目计划 (nursingprojectplan)
+ │   └── 项目管理 (project)
+ ├── 系统管理 (system)                   —— 完整功能
+ ├── 监控管理 (monitor)                  —— 完整功能
+ └── 工具管理 (tool)                     —— 完整功能
+```
+
+### 2.2 参考项目功能全景 (codeRef)
+
+```
+ codeRef（参考项目）
+ ├── 工作台 (dashboard)
+ │   ├── TopPanel                        —— 数据概览卡片（5个饼图）
+ │   ├── MiddleChart                     —— 中部图表区域
+ │   └── RankList                        —— 排名列表
+ ├── 护理管理 (nursing)
+ │   ├── 入住管理 (checkIn)              —— 列表 + 详情页（4个子组件）
+ │   │   ├── ApplyForm                   —— 申请表单
+ │   │   ├── TransactForm                —— 办理表单
+ │   │   ├── ConfigurationForm           —— 配置表单
+ │   │   └── Family                      —— 家属信息
+ │   ├── 预约管理 (reservation)          —— 参观/探访预约
+ │   ├── 老人管理 (oldPeople)            —— 老人档案 + 设置 + 列表
+ │   ├── 楼层管理 (floor)                —— 可视化楼层（7个子组件）
+ │   │   ├── AddFloor/AddRoom/AddBed     —— 新增楼层/房间/床位
+ │   │   ├── CheckRoom                   —— 查看房间
+ │   │   ├── FloorInfo                   —— 楼层信息
+ │   │   ├── List                        —— 列表视图
+ │   │   └── SwitchBartop                —— 切换栏
+ │   ├── 健康评估 (healthAssessment)     —— 列表 + 详情 + 图表
+ │   ├── 护理排班 (arrange)              —— 列表 + 详情 + 3个弹窗组件
+ │   ├── 合同管理 (contract)             —— 基础CRUD
+ │   ├── 设备管理 (device)               —— 列表 + 详情 + 数据图表
+ │   ├── 预警规则 (alertRule)            —— 列表 + 详情
+ │   ├── 预警数据 (alertData)            —— 列表 + 弹窗
+ │   ├── 房型管理 (roomType)             —— 基础CRUD
+ │   └── 智能床位 (smartBed)             —— 床位状态展示
+ └── 服务管理 (serve)
+     ├── 服务等级 (level)                —— 基础CRUD + 启用禁用
+     ├── 服务计划 (plan)                 —— 基础CRUD
+     ├── 服务项目 (project)              —— 基础CRUD
+     ├── 服务老人 (oldPeople)            —— 老人服务管理
+     └── 服务排班 (arrange)              —— 服务排班管理
+```
+
+### 2.3 功能差距分析
+
+| 模块 | 当前状态 | codeRef状态 | 差距说明 |
+|------|---------|------------|---------|
+| 工作台仪表盘 | 简单卡片式 | 组件化 + ECharts图表 | 需重构为组件化设计 |
+| 客户/老人管理 | 基础CRUD | 档案 + 设置 + 列表 | 需增加老人档案详情 |
+| 预约管理 | 分两个页面 | 统一预约管理 | 需合并并完善状态 |
+| 入住管理 | 列表 + 多步表单 | 列表 + 详情页 + 4子组件 | 需按codeRef风格重构 |
+| 退住管理 | 基础CRUD | 未独立模块 | 可融入入住管理 |
+| 楼层/床位管理 | 缺失 | 可视化楼层管理 | 需新增 |
+| 健康评估 | 缺失 | 完整功能 | 需新增 |
+| 护理排班 | 缺失 | 完整功能 | 需新增 |
+| 合同管理 | 缺失 | 基础CRUD | 需新增 |
+| 设备管理 | 缺失 | 完整功能 | 需新增 |
+| 预警系统 | 缺失 | 规则 + 数据 | 需新增 |
+| 服务管理模块 | 缺失 | 5个子模块 | 需新增 |
+
+---
+
+## 三、开发路线图
+
+### 3.1 总体时间规划
+
+```
+ 第1阶段              第2阶段              第3阶段              第4阶段
+ (基础搭建)           (护理核心)           (服务扩展)           (智能生态)
+   |                   |                   |                   |
+   v                   v                   v                   v
++-------------+   +-------------+   +-------------+   +-------------+
+|  工作台      |   |  楼层床位   |   |  服务管理    |   |  设备预警   |
+|  客户档案    | ->|  健康评估   | ->|  服务排班    | ->|  智能床位   |
+|  预约管理    |   |  护理排班   |   |  合同管理    |   |  数据大屏   |
+|  入住管理    |   |             |   |             |   |             |
++-------------+   +-------------+   +-------------+   +-------------+
+   ~4周               ~5周               ~4周               ~3周
+```
+
+### 3.2 详细阶段划分
+
+---
+
+#### 第一阶段：基础搭建与客户入住（第1-4周）
+
+**目标**：构建工作台仪表盘、客户档案体系、预约流程、入住办理全流程
+
+**对应 codeRef 模块**：dashboard、nursing/oldPeople、nursing/reservation、nursing/checkIn
+
+| 周次 | 功能模块 | 具体任务 | 组件构成 |
+|------|---------|---------|---------|
+| 第1周 | 工作台仪表盘 | 数据概览面板（5个饼图卡片）、用户信息卡片、中部图表、排名列表 | TopPanel、MiddleChart、RankList、constants.js |
+| 第1周 | 老人档案管理 | 老人信息CRUD、家属信息、健康档案、列表视图、设置面板 | List、Setting、详情页 |
+| 第2周 | 预约管理 | 参观预约、探访预约、预约状态流转（待报道/已完成/取消/过期） | 统一预约列表页 |
+| 第3周 | 入住管理-列表 | 入住列表、搜索筛选、状态标签、跳转到详情 | index.vue 列表页 |
+| 第4周 | 入住管理-详情 | 申请表单、办理表单、配置表单、家属信息（4个子组件） | details.vue + 4个子组件 |
+
+**交付物**：
+- 组件化工作台仪表盘（ECharts图表）
+- 老人完整档案管理
+- 预约申请-审批-完成流程
+- 入住申请-办理-配置全流程
+
+---
+
+#### 第二阶段：护理核心与楼层管理（第5-9周）
+
+**目标**：完善床位管理、护理排班、健康评估体系
+
+**对应 codeRef 模块**：nursing/floor、nursing/roomType、nursing/arrange、nursing/healthAssessment
+
+| 周次 | 功能模块 | 具体任务 | 组件构成 |
+|------|---------|---------|---------|
+| 第5周 | 房型管理 | 房型CRUD、价格配置、房间设施 | roomType/index.vue |
+| 第6-7周 | 楼层管理 | 楼层CRUD、房间管理、床位管理、可视化楼层视图、列表视图切换 | 7个子组件（AddFloor、AddRoom、AddBed等） |
+| 第8周 | 护理排班 | 排班列表、排班详情、时间设置、执行设置、取消弹窗 | arrange + 3个弹窗组件 |
+| 第9周 | 健康评估 | 评估列表、评估详情、年龄分布图表、系统分布图表 | healthAssessment + 2个图表组件 |
+
+**交付物**：
+- 可视化楼层床位管理系统
+- 护理排班执行闭环
+- 健康评估与数据分析
+
+---
+
+#### 第三阶段：服务管理与合同（第10-13周）
+
+**目标**：构建服务管理体系和合同管理
+
+**对应 codeRef 模块**：serve/、nursing/contract
+
+| 周次 | 功能模块 | 具体任务 | 组件构成 |
+|------|---------|---------|---------|
+| 第10周 | 服务等级/项目/计划 | 服务等级CRUD、服务项目CRUD、服务计划CRUD、启用禁用 | serve/level、plan、project |
+| 第11周 | 服务老人管理 | 服务老人列表、服务配置、服务记录 | serve/oldPeople + List + Setting |
+| 第12周 | 服务排班 | 服务排班列表、排班详情、任务派发 | serve/arrange |
+| 第13周 | 合同管理 | 合同列表、合同详情、合同签署、合同续签/变更 | nursing/contract |
+
+**交付物**：
+- 完整的服务管理体系（等级-项目-计划-排班-执行）
+- 合同全生命周期管理
+
+---
+
+#### 第四阶段：智能监测与优化（第14-16周）
+
+**目标**：接入物联网设备、完善预警体系、系统优化
+
+**对应 codeRef 模块**：nursing/device、nursing/alertRule、nursing/alertData、nursing/smartBed
+
+| 周次 | 功能模块 | 具体任务 | 组件构成 |
+|------|---------|---------|---------|
+| 第14周 | 设备管理 | 设备台账、设备绑定、设备详情、实时数据图表 | device + 详情 + 数据组件 |
+| 第15周 | 预警系统 | 预警规则配置、预警数据列表、预警处理弹窗 | alertRule + alertData |
+| 第15周 | 智能床位 | 床位状态监控、实时数据展示 | smartBed + List |
+| 第16周 | 系统优化 | 性能优化、安全加固、代码重构、数据大屏 | - |
+
+**交付物**：
+- 智能设备监测平台
+- 预警规则与处理流程
+- 系统性能与安全优化
+
+---
+
+## 四、技术实施方案
+
+### 4.1 前端目录结构规范
+
+**目标结构**（对齐 codeRef 风格）：
+```
+src/
+├── views/
+│   ├── dashboard/               # 工作台
+│   │   ├── components/          # 子组件
+│   │   │   ├── TopPanel.vue
+│   │   │   ├── MiddleChart.vue
+│   │   │   └── RankList.vue
+│   │   ├── constants.js         # 常量配置
+│   │   ├── index1.js            # 图表配置
+│   │   ├── index.scss
+│   │   └── index.vue
+│   ├── nursing/                 # 护理管理
+│   │   ├── checkIn/             # 入住管理
+│   │   │   ├── components/      # 子组件
+│   │   │   │   ├── ApplyForm.vue
+│   │   │   │   ├── TransactForm.vue
+│   │   │   │   ├── ConfigurationForm.vue
+│   │   │   │   └── Family.vue
+│   │   │   ├── index.scss
+│   │   │   ├── details.vue
+│   │   │   └── index.vue
+│   │   ├── oldPeople/           # 老人管理
+│   │   ├── reservation/         # 预约管理
+│   │   ├── floor/               # 楼层管理
+│   │   ├── healthAssessment/    # 健康评估
+│   │   ├── arrange/             # 护理排班
+│   │   ├── contract/            # 合同管理
+│   │   ├── device/              # 设备管理
+│   │   ├── alertRule/           # 预警规则
+│   │   ├── alertData/           # 预警数据
+│   │   ├── roomType/            # 房型管理
+│   │   └── smartBed/            # 智能床位
+│   ├── serve/                   # 服务管理
+│   │   ├── level/               # 服务等级
+│   │   ├── plan/                # 服务计划
+│   │   ├── project/             # 服务项目
+│   │   ├── oldPeople/           # 服务老人
+│   │   └── arrange/             # 服务排班
+│   ├── system/                  # 系统管理（已有）
+│   ├── monitor/                 # 监控管理（已有）
+│   └── tool/                    # 工具管理（已有）
+├── api/
+│   ├── nursing/                 # 护理相关API
+│   │   ├── checkIn.js
+│   │   ├── reservation.js
+│   │   ├── floor.js
+│   │   └── ...
+│   └── serve/                   # 服务相关API
+│       ├── level.js
+│       ├── plan.js
+│       └── ...
+└── utils/
+    ├── charts.js                # 图表工具
+    ├── date.js                  # 日期工具
+    └── dict.js                  # 字典工具
+```
+
+### 4.2 组件开发规范
+
+**列表页标准结构**（对齐 codeRef 风格）：
+```vue
+<template>
+  <div class="app-container">
+    <!-- 搜索表单 -->
+    <el-form :model="queryParams" ref="queryRef" :inline="true">
+      <!-- 搜索字段 -->
+    </el-form>
+
+    <!-- 操作按钮 -->
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button type="primary" plain icon="Plus" @click="handleAdd">新增</el-button>
+      </el-col>
+    </el-row>
+
+    <!-- 数据表格 -->
+    <el-table v-loading="loading" :data="listData">
+      <!-- 表格列 -->
+      <el-table-column label="操作">
+        <template #default="scope">
+          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)">修改</el-button>
+          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <!-- 分页 -->
+    <pagination v-show="total>0" :total="total" ... />
+
+    <!-- 弹窗表单 -->
+    <el-dialog v-model="open" width="500px" append-to-body>
+      <el-form ref="formRef" :model="form" :rules="rules">
+        <!-- 表单字段 -->
+      </el-form>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup name="ModuleName">
+import { listXxx, getXxx, delXxx, addXxx, updateXxx } from "@/api/nursing/xxx"
+
+const { proxy } = getCurrentInstance()
+
+const listData = ref([])
+const open = ref(false)
+const loading = ref(true)
+const total = ref(0)
+const title = ref("")
+
+const data = reactive({
+  form: {},
+  queryParams: {
+    pageNum: 1,
+    pageSize: 10,
+  },
+  rules: {}
+})
+
+const { queryParams, form, rules } = toRefs(data)
+
+function getList() { /* ... */ }
+function handleAdd() { /* ... */ }
+function handleUpdate(row) { /* ... */ }
+function submitForm() { /* ... */ }
+function handleDelete(row) { /* ... */ }
+
+getList()
+</script>
+```
+
+### 4.3 状态管理规范
+
+| 层级 | 方式 | 适用场景 |
+|------|------|---------|
+| 组件内 | ref / reactive | 组件局部状态 |
+| 父子组件 | props / emit | 组件间通信 |
+| 复杂组件 | provide / inject | 深层嵌套组件 |
+| 全局状态 | Pinia Store | 用户信息、权限、字典、主题 |
+
+### 4.4 API接口规范
+
+**接口命名**（对齐 codeRef）：
+| 模块 | 接口前缀 | 示例 |
+|------|---------|------|
+| 入住管理 | `/nursing/checkIn` | `/nursing/checkIn/list`、`/nursing/checkIn/apply` |
+| 预约管理 | `/nursing/reservation` | `/nursing/reservation/list` |
+| 老人管理 | `/nursing/elder` | `/nursing/elder/pageQuery` |
+| 楼层管理 | `/nursing/floor` | `/nursing/floor/list` |
+| 服务等级 | `/serve/level` | `/serve/level/list` |
+
+---
+
+## 五、第一阶段详细实施方案
+
+### 5.1 模块一：工作台仪表盘 (Dashboard)
+
+**参考文件**：`codeRef/src/views/dashboard/`
+
+**组件架构**：
+```
+dashboard/
+├── components/
+│   ├── TopPanel.vue       # 顶部面板（数据概览 + 用户信息）
+│   ├── MiddleChart.vue    # 中部图表
+│   └── RankList.vue       # 排名列表
+├── constants.js           # 统计数据常量
+├── index1.js              # ECharts 图表配置函数
+├── index.scss
+└── index.vue              # 主入口
+```
+
+**状态管理**：
+- `baseData` (reactive)：用户信息、角色、岗位
+- `oldNumData` / `bedNumData` 等 (ref)：各统计模块数据
+- `chartColors` (computed)：图表颜色主题
+
+**组件逻辑**：
+1. `index.vue` 作为容器，引入三个子组件
+2. `TopPanel` 负责 5 个饼图（老人、床位、服务、员工、收入）+ 用户信息卡片
+3. `MiddleChart` 负责中部折线图/柱状图
+4. `RankList` 负责排名列表
+5. 数据通过 `constants.js` 中的常量模拟，后期对接真实 API
+
+### 5.2 模块二：老人档案管理 (OldPeople)
+
+**参考文件**：`codeRef/src/views/nursing/oldPeople/`
+
+**组件架构**：
+```
+oldPeople/
+├── components/
+│   ├── List.vue           # 列表视图组件
+│   └── Setting.vue        # 设置面板组件
+└── index.vue              # 主入口
+```
+
+**功能说明**：
+- 老人信息 CRUD（姓名、身份证、年龄、性别、联系方式、家庭住址等）
+- 家属信息管理（多位家属，紧急联系人）
+- 健康档案（过敏史、慢性病等）
+- 列表视图 / 卡片视图切换
+
+### 5.3 模块三：预约管理 (Reservation)
+
+**参考文件**：`codeRef/src/views/nursing/reservation/`
+
+**功能说明**：
+- 参观预约 + 探访预约统一管理
+- 预约状态：0-待报道、1-已完成、2-取消、3-过期
+- 搜索条件：预约人姓名、手机号、预约时间
+- 状态列使用 el-tag 格式化显示
+
+### 5.4 模块四：入住管理 (CheckIn)
+
+**参考文件**：`codeRef/src/views/nursing/checkIn/`
+
+**组件架构**：
+```
+checkIn/
+├── components/
+│   ├── ApplyForm.vue           # 入住申请表单
+│   ├── TransactForm.vue        # 入住办理表单
+│   ├── ConfigurationForm.vue   # 配置表单（护理等级、床位等）
+│   └── Family.vue              # 家属信息
+├── index.scss
+├── details.vue                  # 详情页（多步骤流程）
+└── index.vue                    # 列表页
+```
+
+**流程逻辑**：
+1. **列表页** (`index.vue`)：展示入住列表，点击"发起入住申请"跳转到详情页
+2. **详情页** (`details.vue`)：多步骤表单，按步骤依次填写
+   - Step 1: 申请表单（老人基本信息）
+   - Step 2: 家属信息（紧急联系人）
+   - Step 3: 配置表单（床位、护理等级、入住时间）
+   - Step 4: 办理确认
+3. 状态：0-已入住、1-已退住
+
+---
+
+## 六、质量保障计划
+
+### 6.1 代码质量
+- **Code Review**：每个模块开发完成后进行代码审查
+- **代码规范**：遵循 ESLint + Prettier 规范
+- **组件复用**：公共组件抽取到 `src/components/`
+
+### 6.2 测试策略
+| 测试类型 | 执行阶段 | 说明 |
+|---------|---------|------|
+| 手动测试 | 开发阶段 | 页面功能验证 |
+| 联调测试 | 后端对接后 | API 接口联调 |
+| 回归测试 | 阶段交付 | 全功能回归 |
+
+### 6.3 代码规范要点
+1. 常量抽离：配置项、枚举值单独存放在 `constants.js`
+2. 合理注释：关键逻辑添加注释，不删除已有注释
+3. 状态格式化：状态列统一使用 `el-tag` 展示
+4. 数字输入：金额/数量使用 `el-input-number`
+5. 枚举选择：固定选项使用 `el-select` 或 `el-radio-group`
+
+---
+
+## 七、里程碑与验收标准
+
+### 7.1 里程碑节点
+
+| 里程碑 | 时间节点 | 验收标准 |
+|--------|---------|---------|
+| M1 - 基础平台 | 第4周末 | 仪表盘 + 老人档案 + 预约 + 入住流程跑通 |
+| M2 - 护理核心 | 第9周末 | 楼层床位可视化 + 护理排班 + 健康评估 |
+| M3 - 服务体系 | 第13周末 | 服务管理 + 合同管理完整 |
+| M4 - 智能生态 | 第16周末 | 设备预警 + 智能床位 + 系统优化 |
+
+### 7.2 验收 checklist
+
+- [ ] 功能模块完整可用
+- [ ] 代码符合 Vue3 + Element Plus 规范
+- [ ] 状态列使用 tag 格式化
+- [ ] 数字字段使用 input-number
+- [ ] 枚举字段使用 select/radio
+- [ ] 组件化拆分合理
+- [ ] 常量抽离完善
+- [ ] 注释清晰合理
+
+---
+
+## 八、附录
+
+### 8.1 参考资源
+- **参考项目路径**：`codeRef/`（项目根目录下）
+- **当前项目路径**：`ElderlyCare/`
+- **参考核心模块**：
+  - 仪表盘：`codeRef/src/views/dashboard/`
+  - 入住管理：`codeRef/src/views/nursing/checkIn/`
+  - 预约管理：`codeRef/src/views/nursing/reservation/`
+  - 老人管理：`codeRef/src/views/nursing/oldPeople/`
+
+### 8.2 技术文档
+- [Vue 3 官方文档](https://vuejs.org/)
+- [Element Plus 组件库](https://element-plus.org/)
+- [ECharts 官方文档](https://echarts.apache.org/)
+- [Pinia 状态管理](https://pinia.vuejs.org/)
+
+### 8.3 术语表
+| 术语 | 说明 |
+|------|------|
+| 老人/长者 | 养老院服务对象 |
+| 护理等级 | 根据老人身体状况划分的护理级别 |
+| 护理计划 | 针对老人的个性化护理方案 |
+| 护理任务 | 护理计划的具体执行项 |
+| 入住办理 | 老人从申请到正式入住的流程 |
+| 退住 | 老人离开养老院的流程 |
+| 探访预约 | 家属/访客提前预约探访 |
+| 参观预约 | 潜在客户预约参观 |
+
+---
+
+**编制日期**：2026-06-26
+**版本**：v2.0（基于 codeRef 重新制定）
+**状态**：执行中

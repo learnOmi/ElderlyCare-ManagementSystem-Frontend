@@ -119,7 +119,7 @@
                 <el-radio
                   v-for="item in genderOptions"
                   :key="item.value"
-                  :label="item.value"
+                  :value="item.value"
                 >{{ item.label }}</el-radio>
               </el-radio-group>
             </el-form-item>
@@ -198,7 +198,7 @@
             <el-radio
               v-for="item in checkInStatusOptions"
               :key="item.value"
-              :label="item.value"
+              :value="item.value"
             >{{ item.label }}</el-radio>
           </el-radio-group>
         </el-form-item>

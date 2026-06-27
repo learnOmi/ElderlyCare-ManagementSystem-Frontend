@@ -1,67 +1,56 @@
 <template>
-  <el-form ref="formRef" :model="formData" label-width="100px">
+  <el-form ref="formRef" :model="formData" label-width="140px" class="family-form">
     <div v-for="(item, index) in familyList" :key="index" class="family-item">
       <el-divider v-if="index > 0">{{ `家属${index + 1}` }}</el-divider>
-      <el-row :gutter="20">
-        <el-col :span="6">
-          <el-form-item label="姓名" :prop="`familyList.${index}.name`">
-            <el-input
-              v-model="item.name"
-              placeholder="请输入姓名"
-              :disabled="isReadonly"
-              @input="handleChange"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="6">
-          <el-form-item label="关系" :prop="`familyList.${index}.relation`">
-            <el-select
-              v-model="item.relation"
-              placeholder="请选择关系"
-              :disabled="isReadonly"
-              style="width: 100%"
-              @change="handleChange"
-            >
-              <el-option
-                v-for="item in relationOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="6">
-          <el-form-item label="联系电话" :prop="`familyList.${index}.phone`">
-            <el-input
-              v-model="item.phone"
-              placeholder="请输入联系电话"
-              :disabled="isReadonly"
-              @input="handleChange"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="6">
-          <el-form-item label="紧急联系人">
-            <el-checkbox
-              v-model="item.isEmergency"
-              :disabled="isReadonly || (familyList.length === 1 && index === 0)"
-              @change="handleEmergencyChange(index)"
-            >
-              设为紧急联系人
-            </el-checkbox>
-            <el-button
-              v-if="!isReadonly && familyList.length > 1"
-              link
-              type="danger"
-              icon="Delete"
-              @click="removeFamily(index)"
-            >
-              删除
-            </el-button>
-          </el-form-item>
-        </el-col>
-      </el-row>
+      <el-form-item label="姓名" :prop="`familyList.${index}.name`">
+        <el-input
+          v-model="item.name"
+          placeholder="请输入姓名"
+          :disabled="isReadonly"
+          @input="handleChange"
+        />
+      </el-form-item>
+      <el-form-item label="关系" :prop="`familyList.${index}.relation`">
+        <el-select
+          v-model="item.relation"
+          placeholder="请选择关系"
+          :disabled="isReadonly"
+          @change="handleChange"
+        >
+          <el-option
+            v-for="option in relationOptions"
+            :key="option.value"
+            :label="option.label"
+            :value="option.value"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="联系电话" :prop="`familyList.${index}.phone`">
+        <el-input
+          v-model="item.phone"
+          placeholder="请输入联系电话"
+          :disabled="isReadonly"
+          @input="handleChange"
+        />
+      </el-form-item>
+      <el-form-item label="紧急联系人">
+        <el-checkbox
+          v-model="item.isEmergency"
+          :disabled="isReadonly || (familyList.length === 1 && index === 0)"
+          @change="handleEmergencyChange(index)"
+        >
+          设为紧急联系人
+        </el-checkbox>
+        <el-button
+          v-if="!isReadonly && familyList.length > 1"
+          link
+          type="danger"
+          icon="Delete"
+          @click="removeFamily(index)"
+        >
+          删除
+        </el-button>
+      </el-form-item>
     </div>
     <el-button
       v-if="!isReadonly"
@@ -76,7 +65,7 @@
 </template>
 
 <script setup name="Family">
-import { ref, reactive, computed, watch, defineProps, defineEmits } from 'vue'
+import { ref, reactive, computed, defineProps, defineEmits } from 'vue'
 
 const props = defineProps({
   type: {
@@ -141,13 +130,23 @@ function validateForm() {
   return formRef.value.validate()
 }
 
+function resetForm() {
+  formRef.value?.resetFields()
+}
+
 defineExpose({
   validateForm,
+  resetForm,
   formRef
 })
 </script>
 
 <style lang="scss" scoped>
+.family-form {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
 .family-item {
   margin-bottom: 10px;
 }

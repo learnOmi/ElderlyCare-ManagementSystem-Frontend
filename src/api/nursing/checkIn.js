@@ -1,14 +1,5 @@
 import request from '@/utils/request'
 
-// 查询老人列表
-export function listElderPageQuery(query) {
-  return request({
-    url: '/nursing/elder/pageQuery',
-    method: 'get',
-    params: query
-  })
-}
-
 // 申请入住
 export function applyCheckIn(data) {
   return request({

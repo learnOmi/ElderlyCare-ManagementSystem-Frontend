@@ -34,5 +34,33 @@ export default [
         meta: { title: '入住详情', activeMenu: '/nursing/elder/checkIn' }
       }
     ]
+  },
+  {
+    path: '/nursing/arrange/details',
+    component: Layout,
+    hidden: true,
+    permissions: ['nursing:arrange:list'],
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/nursing/arrange/details'),
+        name: 'ArrangeDetails',
+        meta: { title: '排班详情', activeMenu: '/nursing/arrange' }
+      }
+    ]
+  },
+  {
+    path: '/nursing/healthAssessment/details',
+    component: Layout,
+    hidden: true,
+    permissions: ['nursing:healthAssessment:list'],
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/nursing/healthAssessment/details'),
+        name: 'HealthAssessmentDetails',
+        meta: { title: '健康评估详情', activeMenu: '/nursing/healthAssessment' }
+      }
+    ]
   }
 ]

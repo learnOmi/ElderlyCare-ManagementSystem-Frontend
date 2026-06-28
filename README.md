@@ -19,14 +19,41 @@
 src/
 ├── api/                    # API 接口
 │   ├── nursing/            # 养老护理模块接口
+│   │   ├── elder.js        # 老人档案
+│   │   ├── checkIn.js      # 入住管理
+│   │   ├── reservation.js  # 预约管理
+│   │   ├── floor.js        # 楼层管理
+│   │   ├── roomType.js     # 房型管理
+│   │   ├── room.js         # 房间管理
+│   │   ├── bed.js          # 床位管理
+│   │   ├── arrange.js      # 护理排班
+│   │   └── healthAssessment.js  # 健康评估
 │   ├── dashboard/          # 工作台接口
 │   ├── system/             # 系统管理接口
 │   └── ...
 ├── views/                  # 页面组件
 │   ├── nursing/            # 养老护理模块
-│   │   ├── elder/          # 老人档案
-│   │   ├── checkIn/        # 入住管理
-│   │   └── reservation/    # 预约管理
+│   │   ├── elder/          # 老人档案（列表 + 详情）
+│   │   ├── checkIn/        # 入住管理（列表 + 4步详情表单）
+│   │   ├── reservation/    # 预约管理
+│   │   ├── floor/          # 楼层可视化（只读浏览 + 楼层CRUD弹窗）
+│   │   ├── room/           # 房间管理（CRUD + 床位查看弹窗）
+│   │   ├── bed/            # 床位管理（CRUD + 状态管理）
+│   │   ├── roomType/       # 房型管理
+│   │   ├── arrange/        # 护理排班（列表 + 详情 + 执行/取消/改时弹窗）
+│   │   │   └── components/ # 排班弹窗组件
+│   │   │       ├── CancelDialog.vue
+│   │   │       ├── ExecuteDialog.vue
+│   │   │       └── TimeDialog.vue
+│   │   ├── healthAssessment/  # 健康评估（列表 + 详情 + 图表）
+│   │   │   └── components/
+│   │   │       ├── AgeDistribution.vue  # 年龄分布堆叠柱状图
+│   │   │       └── SystemDistribution.vue  # 系统健康雷达图
+│   │   └── components/     # 入住管理子组件
+│   │       ├── ApplyForm.vue
+│   │       ├── TransactForm.vue
+│   │       ├── ConfigurationForm.vue
+│   │       └── Family.vue
 │   ├── dashboard/          # 工作台
 │   └── ...
 ├── router/                 # 路由配置
@@ -35,7 +62,11 @@ src/
 ├── layout/                 # 布局组件
 ├── components/             # 公共组件
 ├── store/                  # 状态管理
+│   └── modules/
+│       └── nursing.js      # 护理字典集中管理（13种）
 └── utils/                  # 工具函数
+    ├── nursingDict.js      # 字典工具函数
+    └── validate.js         # 表单校验（含身份证校验）
 ```
 
 ## 开发阶段记录
@@ -78,6 +109,11 @@ src/
    - 常量抽离、合理注释
    - 组件化拆分（复杂页面拆分为 components 子目录）
 
+7. **基础设施**
+   - Pinia Store 字典管理（13种护理字典）
+   - 字典工具函数（`nursingDict.js`）
+   - 表单校验工具（`validate.js`，含身份证校验）
+
 **已删除的废弃文件**:
 - `views/enterQuit/` - 旧入退住模块（已被 `nursing/checkIn` 替代）
 - `views/client/` - 旧客户管理模块（已被 `nursing/elder` 替代）
@@ -104,6 +140,65 @@ src/
 - 详情页等隐藏路由通过前端 `nursingHiddenRoutes.js` 配置（后端 `getRouters` 过滤了 `visible='1'` 的菜单）
 - 隐藏路由使用独立路径，避免与菜单路由冲突
 - 所有动态路由需配置 `permissions` 属性，与后端权限标识保持一致
+
+---
+
+### 第二阶段（2026-06-29）— 护理核心模块
+
+**目标**: 完善楼层床位管理、护理排班、健康评估体系
+
+**完成内容**:
+
+1. **房型管理** (`nursing/roomType/`)
+   - 房型列表页（`index.vue`）
+   - 房型 CRUD（名称、状态、描述）
+   - API: `src/api/nursing/roomType.js`
+
+2. **楼层管理** (`nursing/floor/`)
+   - 可视化楼层页面（`index.vue`）— 只读浏览模式
+   - 楼层 Tab 切换 + 房间网格展示 + 床位状态可视化
+   - 楼层 CRUD 弹窗（`components/AddFloor.vue`）
+   - API: `src/api/nursing/floor.js`（分离了房间/床位 API）
+   - 数据格式对齐：后端 `roomNo`/`bedNo`/`bedList` 嵌套结构适配
+   - 床位状态补全：新增状态 3（预订/reserved）
+
+3. **房间管理** (`nursing/room/`)
+   - 房间列表页（`index.vue`）
+   - 房间 CRUD（房间号、房型关联、状态、价格）
+   - 床位查看弹窗
+   - API: `src/api/nursing/room.js`
+
+4. **床位管理** (`nursing/bed/`)
+   - 床位列表页（`index.vue`）
+   - 床位 CRUD（床位号、房间关联、状态管理）
+   - 编辑/删除保护：已入住和维修中状态不可编辑删除
+   - API: `src/api/nursing/bed.js`
+
+5. **护理排班** (`nursing/arrange/`)
+   - 排班列表（`index.vue`）— 待执行/已执行/已取消 Tab 切换
+   - 排班详情页（`details.vue`）— 基本信息、执行项目、执行记录
+   - 执行弹窗（`components/ExecuteDialog.vue`）— 执行时间 + 图片上传 + 备注
+   - 取消弹窗（`components/CancelDialog.vue`）— 取消原因
+   - 改时弹窗（`components/TimeDialog.vue`）— 重新选择执行时间
+   - API: `src/api/nursing/arrange.js`（列表/详情/取消/执行/改时）
+
+6. **健康评估** (`nursing/healthAssessment/`)
+   - 评估列表（`index.vue`）— PDF 上传 + AI 分析报告
+   - 评估详情（`details.vue`）— 基本信息、评估摘要、疾病风险、异常指标
+   - 年龄分布图表（`components/AgeDistribution.vue`）— ECharts 堆叠柱状图
+   - 系统分布图表（`components/SystemDistribution.vue`）— ECharts 雷达图
+   - API: `src/api/nursing/healthAssessment.js`（含文件上传）
+
+7. **架构决策**
+   - 房间/床位采用「独立 CRUD 页面 + 楼层可视化并存」方案
+   - 删除楼层模块下无用的 AddRoom.vue 和 AddBed.vue 组件
+   - 后端 API 字段统一：`roomNo`/`bedNo`/`bedList`，移除前端对不存在字段的引用
+
+**新增隐藏路由**:
+| 页面 | 路由路径 | 配置位置 |
+|------|----------|----------|
+| 排班详情 | `/nursing/arrange/details` | nursingHiddenRoutes.js |
+| 健康评估详情 | `/nursing/healthAssessment/details` | nursingHiddenRoutes.js |
 
 ## 部署说明
 

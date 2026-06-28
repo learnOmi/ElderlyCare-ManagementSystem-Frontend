@@ -1,7 +1,7 @@
 <template>
   <div class="app-container">
     <!-- 搜索表单 -->
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="80px">
+    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="120px">
       <el-form-item label="预约人姓名" prop="name">
         <el-input
           v-model="queryParams.name"
@@ -152,7 +152,7 @@
 
     <!-- 添加或修改预约信息对话框 -->
     <el-dialog :title="title" v-model="open" width="600px" append-to-body>
-      <el-form ref="reservationRef" :model="form" :rules="rules" label-width="100px">
+      <el-form ref="reservationRef" :model="form" :rules="rules" label-width="140px">
         <el-row>
           <el-col :span="12">
             <el-form-item label="预约类型" prop="type">

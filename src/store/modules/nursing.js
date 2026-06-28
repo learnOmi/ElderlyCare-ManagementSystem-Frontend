@@ -49,12 +49,21 @@ const useNursingStore = defineStore('nursing', {
     bedStatusOptions: [
       { label: '空床', value: 0, tagType: 'success' },
       { label: '已入住', value: 1, tagType: 'danger' },
-      { label: '维修中', value: 2, tagType: 'warning' }
+      { label: '维修中', value: 2, tagType: 'warning' },
+      { label: '预订', value: 3, tagType: 'info' }
     ],
     roomStatusOptions: [
       { label: '空闲', value: 0, tagType: 'success' },
       { label: '部分入住', value: 1, tagType: 'primary' },
       { label: '满员', value: 2, tagType: 'danger' }
+    ],
+    roomTypeOptions: [
+      { label: '单人间', value: '0', tagType: 'success' },
+      { label: '双人间', value: '1', tagType: 'primary' },
+      { label: '三人间', value: '2', tagType: '' },
+      { label: '四人间', value: '3', tagType: '' },
+      { label: '套间', value: '4', tagType: 'warning' },
+      { label: 'VIP间', value: '5', tagType: 'danger' }
     ],
     planStatusOptions: [
       { label: '启用', value: 0, tagType: 'success' },
@@ -102,6 +111,9 @@ const useNursingStore = defineStore('nursing', {
     getYesNoOptions() {
       return this.yesNoOptions
     },
+    getRoomTypeOptions() {
+      return this.roomTypeOptions
+    },
     getDictOptions(dictName) {
       const dictMap = {
         gender: this.genderOptions,
@@ -114,6 +126,7 @@ const useNursingStore = defineStore('nursing', {
         reservation_type: this.reservationTypeOptions,
         bed_status: this.bedStatusOptions,
         room_status: this.roomStatusOptions,
+        room_type: this.roomTypeOptions,
         plan_status: this.planStatusOptions,
         yes_no: this.yesNoOptions
       }

@@ -77,6 +77,16 @@ export function validUpperCase(str) {
 }
 
 /**
+ * 验证身份证号码（15位或18位）
+ * @param {string} value
+ * @returns {Boolean}
+ */
+export function isCardID(value) {
+  const reg = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/
+  return reg.test(value)
+}
+
+/**
  * @param {string} str
  * @returns {Boolean}
  */

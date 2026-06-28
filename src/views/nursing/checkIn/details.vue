@@ -12,8 +12,8 @@
         <el-descriptions :column="3" border label-width="120px">
           <el-descriptions-item label="老人姓名">{{ detailData.elderName || '-' }}</el-descriptions-item>
           <el-descriptions-item label="性别">
-            <el-tag :type="detailData.elderGender === 0 ? 'primary' : 'danger'">
-              {{ detailData.elderGender === 0 ? '男' : '女' }}
+            <el-tag :type="getDictTagType('gender', detailData.elderGender)">
+              {{ getDictLabel('gender', detailData.elderGender) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="年龄">{{ detailData.elderAge ? detailData.elderAge + '岁' : '-' }}</el-descriptions-item>
@@ -21,13 +21,13 @@
           <el-descriptions-item label="身份证号">{{ detailData.elderIdCard || '-' }}</el-descriptions-item>
           <el-descriptions-item label="联系电话">{{ detailData.elderPhone || '-' }}</el-descriptions-item>
           <el-descriptions-item label="健康状况">
-            <el-tag :type="getHealthStatusTagType(detailData.elderHealthStatus)">
-              {{ getHealthStatusLabel(detailData.elderHealthStatus) }}
+            <el-tag :type="getDictTagType('health_status', detailData.elderHealthStatus)">
+              {{ getDictLabel('health_status', detailData.elderHealthStatus) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="入住状态">
-            <el-tag :type="getCheckInStatusTagType(detailData.elderCheckInStatus)">
-              {{ getCheckInStatusLabel(detailData.elderCheckInStatus) }}
+            <el-tag :type="getDictTagType('check_in_status', detailData.elderCheckInStatus)">
+              {{ getDictLabel('check_in_status', detailData.elderCheckInStatus) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="家庭住址" :span="3">{{ detailData.elderAddress || '-' }}</el-descriptions-item>
@@ -48,13 +48,13 @@
           <el-descriptions-item label="房间类型">{{ detailData.roomTypeName || '-' }}</el-descriptions-item>
           <el-descriptions-item label="床位数量">{{ detailData.roomTypeBedCount || '-' }}</el-descriptions-item>
           <el-descriptions-item label="床位状态">
-            <el-tag :type="detailData.bedStatus === 0 ? 'success' : 'info'">
-              {{ detailData.bedStatus === 0 ? '空闲' : '已入住' }}
+            <el-tag :type="getDictTagType('bed_status', detailData.bedStatus)">
+              {{ getDictLabel('bed_status', detailData.bedStatus) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="房间价格(元/月)">{{ detailData.roomTypePrice || '-' }}</el-descriptions-item>
           <el-descriptions-item label="设备绑定">
-            <el-tag :type="detailData.bedDeviceBind === 1 ? 'success' : 'info'">
+            <el-tag :type="getDictTagType('yes_no', detailData.bedDeviceBind)">
               {{ detailData.bedDeviceBind === 1 ? '已绑定' : '未绑定' }}
             </el-tag>
           </el-descriptions-item>
@@ -76,8 +76,8 @@
           <el-descriptions-item label="等级描述" :span="2">{{ detailData.levelDescription || '-' }}</el-descriptions-item>
           <el-descriptions-item label="护理计划">{{ detailData.planName || '-' }}</el-descriptions-item>
           <el-descriptions-item label="计划状态">
-            <el-tag :type="detailData.planStatus === 0 ? 'success' : 'info'">
-              {{ detailData.planStatus === 0 ? '启用' : '停用' }}
+            <el-tag :type="getDictTagType('plan_status', detailData.planStatus)">
+              {{ getDictLabel('plan_status', detailData.planStatus) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="计划描述" :span="2">{{ detailData.planDescription || '-' }}</el-descriptions-item>
@@ -97,8 +97,8 @@
           <el-descriptions-item label="预计退住日期">{{ detailData.expectedCheckOutDate || '-' }}</el-descriptions-item>
           <el-descriptions-item label="实际退住日期">{{ detailData.checkOutDate || '-' }}</el-descriptions-item>
           <el-descriptions-item label="入住状态">
-            <el-tag :type="detailData.status === 0 ? 'success' : 'info'">
-              {{ detailData.status === 0 ? '已入住' : '已退住' }}
+            <el-tag :type="getDictTagType('check_in_status', detailData.status)">
+              {{ getDictLabel('check_in_status', detailData.status) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="备注" :span="3">{{ detailData.remark || '-' }}</el-descriptions-item>
@@ -117,12 +117,12 @@
           <el-table-column label="家属姓名" prop="familyName" align="center" width="100" />
           <el-table-column label="性别" prop="familyGender" align="center" width="60">
             <template #default="scope">
-              <span>{{ scope.row.familyGender === 0 ? '男' : '女' }}</span>
+              <span>{{ getDictLabel('gender', scope.row.familyGender) }}</span>
             </template>
           </el-table-column>
           <el-table-column label="关系" prop="relation" align="center" width="100">
             <template #default="scope">
-              {{ getRelationLabel(scope.row.relation) }}
+              {{ scope.row.relation || '-' }}
             </template>
           </el-table-column>
           <el-table-column label="联系电话" prop="familyPhone" align="center" width="120" />
@@ -130,8 +130,8 @@
           <el-table-column label="家庭住址" prop="familyAddress" align="center" show-overflow-tooltip />
           <el-table-column label="紧急联系人" prop="isEmergency" width="100" align="center">
             <template #default="scope">
-              <el-tag :type="scope.row.isEmergency === 1 ? 'danger' : 'info'" size="small">
-                {{ scope.row.isEmergency === 1 ? '是' : '否' }}
+              <el-tag :type="getDictTagType('yes_no', scope.row.isEmergency)" size="small">
+                {{ getDictLabel('yes_no', scope.row.isEmergency) }}
               </el-tag>
             </template>
           </el-table-column>
@@ -230,6 +230,7 @@ import Family from './components/Family.vue'
 import ConfigurationForm from './components/ConfigurationForm.vue'
 import TransactForm from './components/TransactForm.vue'
 import { applyCheckIn, getCheckInInfo } from '@/api/nursing/checkIn'
+import { getDictLabel, getDictTagType } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()
@@ -329,62 +330,6 @@ watch([type, id], ([newType, newId], [oldType, oldId]) => {
     }
   }
 }, { immediate: false })
-
-// ---------- 字典选项 ----------
-const healthStatusOptions = [
-  { label: '健康', value: 0 },
-  { label: '良好', value: 1 },
-  { label: '一般', value: 2 },
-  { label: '较差', value: 3 }
-]
-
-const checkInStatusOptions = [
-  { label: '未入住', value: 0 },
-  { label: '已入住', value: 1 },
-  { label: '已退住', value: 2 }
-]
-
-const relationOptions = [
-  { label: '配偶', value: '0' },
-  { label: '子女', value: '1' },
-  { label: '兄弟姐妹', value: '2' },
-  { label: '其他', value: '3' }
-]
-
-// ---------- 只读详情模式方法 ----------
-function getHealthStatusLabel(value) {
-  const item = healthStatusOptions.find(item => item.value === value)
-  return item ? item.label : '未知'
-}
-
-function getHealthStatusTagType(value) {
-  const typeMap = {
-    0: 'success',
-    1: 'primary',
-    2: 'warning',
-    3: 'danger'
-  }
-  return typeMap[value] || 'info'
-}
-
-function getCheckInStatusLabel(value) {
-  const item = checkInStatusOptions.find(item => item.value === value)
-  return item ? item.label : '未知'
-}
-
-function getCheckInStatusTagType(value) {
-  const typeMap = {
-    0: 'info',
-    1: 'success',
-    2: 'warning'
-  }
-  return typeMap[value] || 'info'
-}
-
-function getRelationLabel(value) {
-  const item = relationOptions.find(item => item.value === value)
-  return item ? item.label : value || '-'
-}
 
 // ---------- 步骤表单模式方法 ----------
 function handleApplyFormChange(formData) {

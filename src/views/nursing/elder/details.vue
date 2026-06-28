@@ -11,8 +11,8 @@
         <el-descriptions-item label="老人编号">{{ elderInfo.id }}</el-descriptions-item>
         <el-descriptions-item label="老人姓名">{{ elderInfo.name }}</el-descriptions-item>
         <el-descriptions-item label="性别">
-          <el-tag :type="getGenderTagType(elderInfo.gender)">
-            {{ getGenderLabel(elderInfo.gender) }}
+          <el-tag :type="getDictTagType('gender', elderInfo.gender)">
+            {{ getDictLabel('gender', elderInfo.gender) }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="年龄">{{ elderInfo.age }}岁</el-descriptions-item>
@@ -24,8 +24,8 @@
         <el-descriptions-item label="身高">{{ elderInfo.height ? elderInfo.height + 'cm' : '-' }}</el-descriptions-item>
         <el-descriptions-item label="体重">{{ elderInfo.weight ? elderInfo.weight + 'kg' : '-' }}</el-descriptions-item>
         <el-descriptions-item label="入住状态">
-          <el-tag :type="getCheckInStatusTagType(elderInfo.checkInStatus)">
-            {{ getCheckInStatusLabel(elderInfo.checkInStatus) }}
+          <el-tag :type="getDictTagType('check_in_status', elderInfo.checkInStatus)">
+            {{ getDictLabel('check_in_status', elderInfo.checkInStatus) }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="家庭住址" :span="3">{{ elderInfo.address || '-' }}</el-descriptions-item>
@@ -63,20 +63,20 @@
         <el-table-column label="序号" type="index" width="60" align="center" />
         <el-table-column label="家属姓名" prop="name" align="center" />
         <el-table-column label="关系" prop="relation" align="center" width="120">
-          <template #default="scope">
-            {{ getRelationLabel(scope.row.relation) }}
-          </template>
-        </el-table-column>
+            <template #default="scope">
+              {{ scope.row.relation || '-' }}
+            </template>
+          </el-table-column>
         <el-table-column label="联系电话" prop="phone" align="center" />
         <el-table-column label="身份证号" prop="idCard" align="center" />
         <el-table-column label="工作单位" prop="company" align="center" />
         <el-table-column label="紧急联系人" prop="isEmergency" width="120" align="center">
-          <template #default="scope">
-            <el-tag :type="scope.row.isEmergency ? 'danger' : 'info'" size="small">
-              {{ scope.row.isEmergency ? '是' : '否' }}
-            </el-tag>
-          </template>
-        </el-table-column>
+            <template #default="scope">
+              <el-tag :type="getDictTagType('yes_no', scope.row.isEmergency)" size="small">
+                {{ getDictLabel('yes_no', scope.row.isEmergency) }}
+              </el-tag>
+            </template>
+          </el-table-column>
       </el-table>
     </el-card>
 
@@ -96,10 +96,10 @@
           </template>
         </el-table-column>
         <el-table-column label="护理等级" prop="nursingLevel" align="center" width="120">
-          <template #default="scope">
-            {{ getNursingLevelLabel(scope.row.nursingLevel) }}
-          </template>
-        </el-table-column>
+            <template #default="scope">
+              {{ getDictLabel('nursing_level', scope.row.nursingLevel) }}
+            </template>
+          </el-table-column>
         <el-table-column label="楼栋" prop="building" align="center" width="100" />
         <el-table-column label="房间号" prop="roomNo" align="center" width="100" />
         <el-table-column label="床位号" prop="bedNo" align="center" width="100" />
@@ -122,41 +122,14 @@
 </template>
 
 <script setup name="ElderDetails">
+import { ref, getCurrentInstance } from 'vue'
 import { getElder } from "@/api/nursing/elder"
 import { useRoute, useRouter } from 'vue-router'
+import { getDictLabel, getDictTagType } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()
 const router = useRouter()
-
-// 性别选项
-const genderOptions = [
-  { label: '男', value: '0' },
-  { label: '女', value: '1' }
-]
-
-// 入住状态选项
-const checkInStatusOptions = [
-  { label: '未入住', value: '0' },
-  { label: '已入住', value: '1' },
-  { label: '已退住', value: '2' }
-]
-
-// 家属关系选项
-const relationOptions = [
-  { label: '配偶', value: '0' },
-  { label: '子女', value: '1' },
-  { label: '兄弟姐妹', value: '2' },
-  { label: '其他', value: '3' }
-]
-
-// 护理等级选项
-const nursingLevelOptions = [
-  { label: '自理', value: '0' },
-  { label: '半自理', value: '1' },
-  { label: '全护理', value: '2' },
-  { label: '特护', value: '3' }
-]
 
 // 老人基本信息
 const elderInfo = ref({})
@@ -164,45 +137,6 @@ const elderInfo = ref({})
 const familyList = ref([])
 // 入住记录列表
 const checkInRecordList = ref([])
-
-// 获取性别标签
-function getGenderLabel(value) {
-  const item = genderOptions.find(item => item.value === value)
-  return item ? item.label : '未知'
-}
-
-// 获取性别标签颜色
-function getGenderTagType(value) {
-  return value === '0' ? 'primary' : 'danger'
-}
-
-// 获取入住状态标签
-function getCheckInStatusLabel(value) {
-  const item = checkInStatusOptions.find(item => item.value === value)
-  return item ? item.label : '未知'
-}
-
-// 获取入住状态标签颜色
-function getCheckInStatusTagType(value) {
-  const typeMap = {
-    '0': 'info',
-    '1': 'success',
-    '2': 'warning'
-  }
-  return typeMap[value] || 'info'
-}
-
-// 获取家属关系标签
-function getRelationLabel(value) {
-  const item = relationOptions.find(item => item.value === value)
-  return item ? item.label : '未知'
-}
-
-// 获取护理等级标签
-function getNursingLevelLabel(value) {
-  const item = nursingLevelOptions.find(item => item.value === value)
-  return item ? item.label : '未知'
-}
 
 // 获取老人详情
 function getDetail(id) {

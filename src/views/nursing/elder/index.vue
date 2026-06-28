@@ -70,8 +70,8 @@
       <el-table-column label="姓名" align="center" prop="name" />
       <el-table-column label="性别" align="center" prop="gender" width="80">
         <template #default="scope">
-          <el-tag :type="getGenderTagType(scope.row.gender)">
-            {{ getGenderLabel(scope.row.gender) }}
+          <el-tag :type="getDictTagType('gender', scope.row.gender)">
+            {{ getDictLabel('gender', scope.row.gender) }}
           </el-tag>
         </template>
       </el-table-column>
@@ -81,8 +81,8 @@
       <el-table-column label="家庭住址" align="center" prop="address" show-overflow-tooltip />
       <el-table-column label="入住状态" align="center" prop="checkInStatus" width="100">
         <template #default="scope">
-          <el-tag :type="getCheckInStatusTagType(scope.row.checkInStatus)">
-            {{ getCheckInStatusLabel(scope.row.checkInStatus) }}
+          <el-tag :type="getDictTagType('check_in_status', scope.row.checkInStatus)">
+            {{ getDictLabel('check_in_status', scope.row.checkInStatus) }}
           </el-tag>
         </template>
       </el-table-column>
@@ -217,24 +217,18 @@
 </template>
 
 <script setup name="Elder">
+import { ref, reactive, toRefs, getCurrentInstance, computed } from 'vue'
 import { listElderPageQuery, getElder, delElder, addElder, updateElder } from "@/api/nursing/elder"
 import { useRouter } from 'vue-router'
+import useNursingStore from '@/store/modules/nursing'
+import { getDictLabel, getDictTagType } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
+const nursingStore = useNursingStore()
 
-// 性别选项
-const genderOptions = [
-  { label: '男', value: '0' },
-  { label: '女', value: '1' }
-]
-
-// 入住状态选项
-const checkInStatusOptions = [
-  { label: '未入住', value: '0' },
-  { label: '已入住', value: '1' },
-  { label: '已退住', value: '2' }
-]
+const genderOptions = computed(() => nursingStore.genderOptions)
+const checkInStatusOptions = computed(() => nursingStore.checkInStatusOptions)
 
 // 列表数据
 const elderList = ref([])
@@ -281,33 +275,6 @@ const data = reactive({
 })
 
 const { queryParams, form, rules } = toRefs(data)
-
-// 获取性别标签
-function getGenderLabel(value) {
-  const item = genderOptions.find(item => item.value === value)
-  return item ? item.label : '未知'
-}
-
-// 获取性别标签颜色
-function getGenderTagType(value) {
-  return value === '0' ? 'primary' : 'danger'
-}
-
-// 获取入住状态标签
-function getCheckInStatusLabel(value) {
-  const item = checkInStatusOptions.find(item => item.value === value)
-  return item ? item.label : '未知'
-}
-
-// 获取入住状态标签颜色
-function getCheckInStatusTagType(value) {
-  const typeMap = {
-    '0': 'info',
-    '1': 'success',
-    '2': 'warning'
-  }
-  return typeMap[value] || 'info'
-}
 
 /** 查询老人列表 */
 function getList() {

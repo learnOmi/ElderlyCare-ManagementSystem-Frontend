@@ -66,8 +66,16 @@
         </template>
       </el-table-column>
       <el-table-column label="年龄" align="center" prop="elderAge" width="80" />
-      <el-table-column label="身份证号" align="center" prop="elderIdCard" />
-      <el-table-column label="联系电话" align="center" prop="elderPhone" />
+      <el-table-column label="身份证号" align="center" prop="elderIdCard">
+        <template #default="scope">
+          <span>{{ maskIdCard(scope.row.elderIdCard) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="联系电话" align="center" prop="elderPhone">
+        <template #default="scope">
+          <span>{{ maskPhone(scope.row.elderPhone) }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="护理等级" align="center" prop="levelName" />
       <el-table-column label="床位号" align="center" prop="bedName" />
       <el-table-column label="入住时间" align="center" prop="checkInDate" width="120">
@@ -106,6 +114,7 @@
 import { ref, reactive, toRefs, getCurrentInstance } from 'vue'
 import { useRouter } from 'vue-router'
 import { listCheckIn, delCheckIn } from '@/api/nursing/checkIn'
+import { maskIdCard, maskPhone } from '@/utils/validate'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()

@@ -18,8 +18,8 @@
           </el-descriptions-item>
           <el-descriptions-item label="年龄">{{ detailData.elderAge ? detailData.elderAge + '岁' : '-' }}</el-descriptions-item>
           <el-descriptions-item label="出生日期">{{ detailData.elderBirthday || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="身份证号">{{ detailData.elderIdCard || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="联系电话">{{ detailData.elderPhone || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="身份证号">{{ detailData.elderIdCard ? maskIdCard(detailData.elderIdCard) : '-' }}</el-descriptions-item>
+          <el-descriptions-item label="联系电话">{{ detailData.elderPhone ? maskPhone(detailData.elderPhone) : '-' }}</el-descriptions-item>
           <el-descriptions-item label="健康状况">
             <el-tag :type="getDictTagType('health_status', detailData.elderHealthStatus)">
               {{ getDictLabel('health_status', detailData.elderHealthStatus) }}
@@ -231,6 +231,7 @@ import ConfigurationForm from './components/ConfigurationForm.vue'
 import TransactForm from './components/TransactForm.vue'
 import { applyCheckIn, getCheckInInfo } from '@/api/nursing/checkIn'
 import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
+import { maskIdCard, maskPhone } from '@/utils/validate'
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()

@@ -1,3 +1,7 @@
+// 缓存上限：避免长会话中缓存无限增长导致内存泄漏
+const MAX_CACHED_VIEWS = 30
+const MAX_VISITED_VIEWS = 50
+
 const useTagsViewStore = defineStore(
   'tags-view',
   {
@@ -7,6 +11,20 @@ const useTagsViewStore = defineStore(
       iframeViews: []
     }),
     actions: {
+      /**
+       * 淘汰过期的非 affix 缓存条目
+       */
+      _evictCache(maxLen, viewArray) {
+        if (viewArray.length <= maxLen) return
+        // 保留 affix 标签，从非 affix 中淘汰最旧的
+        const affixTags = viewArray.filter(tag => tag.meta && tag.meta.affix)
+        const nonAffixTags = viewArray.filter(tag => !(tag.meta && tag.meta.affix))
+        const toRemove = nonAffixTags.slice(0, nonAffixTags.length - (maxLen - affixTags.length))
+        toRemove.forEach(tag => {
+          const idx = viewArray.indexOf(tag)
+          if (idx > -1) viewArray.splice(idx, 1)
+        })
+      },
       addView(view) {
         this.addVisitedView(view)
         this.addCachedView(view)
@@ -26,11 +44,24 @@ const useTagsViewStore = defineStore(
             title: view.meta.title || 'no-name'
           })
         )
+        this._evictCache(MAX_VISITED_VIEWS, this.visitedViews)
       },
       addCachedView(view) {
         if (this.cachedViews.includes(view.name)) {return}
         if (!view.meta.noCache) {
           this.cachedViews.push(view.name)
+        }
+        // 淘汰超过上限的缓存
+        if (this.cachedViews.length > MAX_CACHED_VIEWS) {
+          // 找到第一个非 affix 页面名称并移除
+          const affixNames = new Set()
+          this.visitedViews.forEach(v => { if (v.meta && v.meta.affix) affixNames.add(v.name) })
+          for (const name of this.cachedViews) {
+            if (!affixNames.has(name)) {
+              this.cachedViews.splice(this.cachedViews.indexOf(name), 1)
+              break
+            }
+          }
         }
       },
       delView(view) {

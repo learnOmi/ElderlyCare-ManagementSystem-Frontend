@@ -11,6 +11,42 @@ let downloadLoadingInstance
 // 是否显示重新登录
 export let isRelogin = { show: false }
 
+// 请求取消管理器：同一 URL+Params 的新请求会自动取消旧请求，避免竞态覆盖
+const DefaultRequestManager = {
+  pendingRequests: new Map()
+}
+
+/**
+ * 生成请求唯一键
+ */
+function getRequestKey(url, params, method) {
+  const sortedParams = params ? JSON.stringify(params) : ''
+  return `${method}_${url}_${sortedParams}`
+}
+
+/**
+ * 取消队列中已存在的同名请求
+ */
+function pendingRequest(config) {
+  const requestKey = getRequestKey(config.url, config.params, config.method)
+  if (DefaultRequestManager.pendingRequests.has(requestKey)) {
+    const controller = DefaultRequestManager.pendingRequests.get(requestKey)
+    controller.abort()
+    DefaultRequestManager.pendingRequests.delete(requestKey)
+  }
+  const controller = new AbortController()
+  config.signal = controller.signal
+  DefaultRequestManager.pendingRequests.set(requestKey, controller)
+}
+
+/**
+ * 请求完成后从队列中移除
+ */
+function removePending(config) {
+  const requestKey = getRequestKey(config.url, config.params, config.method)
+  DefaultRequestManager.pendingRequests.delete(requestKey)
+}
+
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
 // 创建axios实例
 const service = axios.create({
@@ -65,6 +101,8 @@ service.interceptors.request.use(config => {
       }
     }
   }
+  // 请求取消：新请求自动取消同 URL 的未完成的旧请求
+  pendingRequest(config)
   return config
 }, error => {
     console.log(error)
@@ -73,6 +111,8 @@ service.interceptors.request.use(config => {
 
 // 响应拦截器
 service.interceptors.response.use(res => {
+    // 请求完成后从 pending 队列中移除
+    removePending(res.config)
     // 未设置状态码则默认成功状态
     const code = res.data.code || 200
     // 获取错误信息
@@ -108,7 +148,14 @@ service.interceptors.response.use(res => {
     }
   },
   error => {
-    console.log('err' + error)
+    // 静默处理被取消的请求（新请求已替换旧请求，无需报错）
+    if (error.name === 'CanceledError' || error.name === 'AbortError') {
+      return Promise.reject(error)
+    }
+    // 请求完成后从 pending 队列中移除（错误路径也需要清理）
+    if (error.config) {
+      removePending(error.config)
+    }
     let { message } = error
     if (message == "Network Error") {
       message = "后端接口连接异常"

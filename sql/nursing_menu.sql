@@ -287,7 +287,46 @@ VALUES ('预约查询', @menuReservation, 1, '', '', 'F', '0', '0', 'nursing:res
 ('预约取消', @menuReservation, 4, '', '', 'F', '0', '0', 'nursing:reservation:cancel', '#', 'admin', NOW(), '', NULL, '');
 
 -- =============================================================
--- 十、字典数据（使用INSERT IGNORE确保幂等性）
+-- 十、智能监测模块
+-- =============================================================
+
+-- 设备管理
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('设备管理', @parentId_nursing, 8, 'device', 'nursing/device/index', 'C', '0', '0', 'nursing:device:list', 'monitor', 'admin', NOW(), '', NULL, '设备管理：管理智能监测设备台账');
+SET @menuDevice = (SELECT menu_id FROM sys_menu WHERE menu_name = '设备管理' AND parent_id = @parentId_nursing);
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('设备查询', @menuDevice, 1, '', '', 'F', '0', '0', 'nursing:device:query', '#', 'admin', NOW(), '', NULL, ''),
+('设备新增', @menuDevice, 2, '', '', 'F', '0', '0', 'nursing:device:add', '#', 'admin', NOW(), '', NULL, ''),
+('设备修改', @menuDevice, 3, '', '', 'F', '0', '0', 'nursing:device:edit', '#', 'admin', NOW(), '', NULL, ''),
+('设备删除', @menuDevice, 4, '', '', 'F', '0', '0', 'nursing:device:remove', '#', 'admin', NOW(), '', NULL, '');
+
+-- 预警规则
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('预警规则', @parentId_nursing, 9, 'alertRule', 'nursing/alertRule/index', 'C', '0', '0', 'nursing:alertRule:list', 'setting', 'admin', NOW(), '', NULL, '预警规则：配置智能设备监测预警规则');
+SET @menuAlertRule = (SELECT menu_id FROM sys_menu WHERE menu_name = '预警规则' AND parent_id = @parentId_nursing);
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('规则查询', @menuAlertRule, 1, '', '', 'F', '0', '0', 'nursing:alertRule:query', '#', 'admin', NOW(), '', NULL, ''),
+('规则新增', @menuAlertRule, 2, '', '', 'F', '0', '0', 'nursing:alertRule:add', '#', 'admin', NOW(), '', NULL, ''),
+('规则修改', @menuAlertRule, 3, '', '', 'F', '0', '0', 'nursing:alertRule:edit', '#', 'admin', NOW(), '', NULL, ''),
+('规则删除', @menuAlertRule, 4, '', '', 'F', '0', '0', 'nursing:alertRule:remove', '#', 'admin', NOW(), '', NULL, '');
+
+-- 预警数据
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('预警数据', @parentId_nursing, 10, 'alertData', 'nursing/alertData/index', 'C', '0', '0', 'nursing:alertData:list', 'warning', 'admin', NOW(), '', NULL, '预警数据：查看和处理设备监测预警信息');
+SET @menuAlertData = (SELECT menu_id FROM sys_menu WHERE menu_name = '预警数据' AND parent_id = @parentId_nursing);
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('预警查询', @menuAlertData, 1, '', '', 'F', '0', '0', 'nursing:alertData:query', '#', 'admin', NOW(), '', NULL, ''),
+('预警处理', @menuAlertData, 2, '', '', 'F', '0', '0', 'nursing:alertData:handle', '#', 'admin', NOW(), '', NULL, '');
+
+-- 智能床位
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('智能床位', @parentId_nursing, 11, 'smartBed', 'nursing/smartBed/index', 'C', '0', '0', 'nursing:smartBed:list', 'grid', 'admin', NOW(), '', NULL, '智能床位：实时监测床位状态和老人健康数据');
+SET @menuSmartBed = (SELECT menu_id FROM sys_menu WHERE menu_name = '智能床位' AND parent_id = @parentId_nursing);
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('床位查询', @menuSmartBed, 1, '', '', 'F', '0', '0', 'nursing:smartBed:query', '#', 'admin', NOW(), '', NULL, '');
+
+-- =============================================================
+-- 十一、字典数据（使用INSERT IGNORE确保幂等性）
 -- =============================================================
 
 -- 性别字典（RuoYi系统默认字典，此处确保存在）

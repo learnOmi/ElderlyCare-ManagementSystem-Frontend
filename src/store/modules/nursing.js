@@ -31,13 +31,19 @@ const useNursingStore = defineStore('nursing', {
     roomStatusOptions: [],
     roomTypeOptions: [],
     planStatusOptions: [],
-    yesNoOptions: []
+    yesNoOptions: [],
+    // Map 缓存：O(1) 字典值查找，避免线性遍历
+    dictMaps: {}
   }),
   actions: {
     async loadDict(dictName) {
       const dictType = dictTypeMap[dictName]
       if (!dictType) return []
       if (this[dictName] && this[dictName].length > 0) {
+        // 确保 Map 缓存已构建
+        if (!this.dictMaps[dictName]) {
+          this.buildDictMap(dictName)
+        }
         return this[dictName]
       }
       try {
@@ -49,6 +55,8 @@ const useNursingStore = defineStore('nursing', {
           elTagType: p.listClass,
           elTagClass: p.cssClass
         }))
+        // 构建 Map 缓存以加速后续查找
+        this.buildDictMap(dictName)
         return this[dictName]
       } catch (error) {
         console.error(`Failed to load dict ${dictType}:`, error)
@@ -58,6 +66,16 @@ const useNursingStore = defineStore('nursing', {
     async loadAllDicts() {
       const promises = Object.keys(dictTypeMap).map(key => this.loadDict(key))
       await Promise.all(promises)
+    },
+    /**
+     * 为指定字典构建 Map 缓存，将 O(n) 查找降为 O(1)
+     */
+    buildDictMap(dictName) {
+      const options = this[dictName]
+      if (!options || options.length === 0) return
+      this.dictMaps[dictName] = new Map(
+        options.map(item => [String(item.value), item])
+      )
     },
     getGenderOptions() {
       return this.genderOptions
@@ -117,11 +135,22 @@ const useNursingStore = defineStore('nursing', {
       return dictMap[dictName] || []
     },
     getDictLabel(dictName, value) {
+      // 优先使用 Map 缓存，未命中时回退到数组查找
+      const map = this.dictMaps[dictName]
+      if (map) {
+        const item = map.get(String(value))
+        return item ? item.label : '未知'
+      }
       const options = this.getDictOptions(dictName)
       const item = options.find(opt => String(opt.value) === String(value))
       return item ? item.label : '未知'
     },
     getDictTagType(dictName, value) {
+      const map = this.dictMaps[dictName]
+      if (map) {
+        const item = map.get(String(value))
+        return item ? (item.tagType || item.elTagType || 'info') : 'info'
+      }
       const options = this.getDictOptions(dictName)
       const item = options.find(opt => String(opt.value) === String(value))
       return item ? (item.tagType || item.elTagType || 'info') : 'info'

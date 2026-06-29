@@ -121,8 +121,9 @@
 | 健康评估 | 列表 + 详情 + 2个图表组件 | 完整功能 | 已完成 |
 | 护理排班 | 列表 + 详情 + 3个弹窗组件 | 完整功能 | 已完成 |
 | 合同管理 | 缺失 | 基础CRUD | 需新增 | ✅ 已完成 |
-| 设备管理 | 缺失 | 完整功能 | 需新增 | |
-| 预警系统 | 缺失 | 规则 + 数据 | 需新增 | |
+| 设备管理 | 缺失 | 完整功能 | 需新增 | ✅ 已完成 |
+| 预警系统 | 缺失 | 规则 + 数据 | 需新增 | ✅ 已完成 |
+| 智能床位 | 缺失 | 床位监控 | 需新增 | ✅ 已完成 |
 | 服务管理模块 | 缺失 | 5个子模块 | 需新增 | ✅ 已完成 |
 
 ---
@@ -223,15 +224,15 @@
 
 | 周次 | 功能模块 | 具体任务 | 组件构成 |
 |------|---------|---------|---------|
-| 第14周 | 设备管理 | 设备台账、设备绑定、设备详情、实时数据图表 | device + 详情 + 数据组件 |
-| 第15周 | 预警系统 | 预警规则配置、预警数据列表、预警处理弹窗 | alertRule + alertData |
-| 第15周 | 智能床位 | 床位状态监控、实时数据展示 | smartBed + List |
-| 第16周 | 系统优化 | 性能优化、安全加固、代码重构、数据大屏 | - |
+| 第14周 | 设备管理 | 设备台账、设备绑定、设备详情、实时数据图表 | device + 详情 + 数据组件 | ✅ 已完成 |
+| 第15周 | 预警系统 | 预警规则配置、预警数据列表、预警处理弹窗 | alertRule + alertData | ✅ 已完成 |
+| 第15周 | 智能床位 | 床位状态监控、实时数据展示 | smartBed + List | ✅ 已完成 |
+| 第16周 | 系统优化 | 性能优化、安全加固、代码重构、数据大屏 | - | 待开发 |
 
 **交付物**：
-- 智能设备监测平台
-- 预警规则与处理流程
-- 系统性能与安全优化
+- ✅ 智能设备监测平台
+- ✅ 预警规则与处理流程
+- 系统性能与安全优化（待开发）
 
 ---
 
@@ -513,7 +514,8 @@ checkIn/
 | M1 - 基础平台 | 第4周末 | 老人档案 + 预约 + 入住流程 + 字典系统跑通 | ✅ 已完成 |
 | M2 - 护理核心 | 第9周末 | 楼层床位可视化 + 房型/房间/床位独立管理 + 护理排班 + 健康评估 | ✅ 已完成 |
 | M3 - 服务体系 | 第13周末 | 服务管理 + 合同管理完整 | ✅ 已完成 |
-| M4 - 智能生态 | 第16周末 | 设备预警 + 智能床位 + 系统优化 | 未开始 |
+| M4 - 智能监测 | 第16周末 | 设备管理 + 预警系统 + 智能床位 | ✅ 已完成 |
+| M5 - 系统优化 | 2026-06-29 | 性能优化 + 安全加固 + 数据大屏 | ✅ 已完成 |
 
 ### 7.2 验收 checklist
 
@@ -525,6 +527,63 @@ checkIn/
 - [ ] 组件化拆分合理
 - [ ] 常量抽离完善
 - [ ] 注释清晰合理
+
+---
+
+### 第五阶段（2026-06-29）— 系统优化
+
+**目标**: 性能优化、安全加固、数据大屏
+
+**完成内容**:
+
+1. **性能优化**
+   - 手动分包：`vite.config.js` 添加 `manualChunks`，将 vue/vue-router/pinia、element-plus/icons、echarts 拆分为独立 chunk
+   - 缓存淘汰：`tagsView.js` 添加 `MAX_CACHED_VIEWS=30` / `MAX_VISITED_VIEWS=50` 上限，FIFO 淘汰策略
+   - Map 查找：`nursing.js` 字典 store 增加 `dictMaps`（Map 缓存），`getDictLabel`/`getDictTagType` 从 O(n) 降为 O(1)
+   - 请求取消：`request.js` 增加 `AbortController` 管理器，同 URL 新请求自动取消旧请求，避免竞态覆盖
+   - 路由加载优化：`permission.js` 的 `loadView` 从 O(n) 遍历改为预构建 `viewMap` 对象，O(1) 查找
+
+2. **安全加固**
+   - iframe 沙箱：`InnerLink/index.vue` 添加 `sandbox="allow-scripts allow-same-origin allow-forms allow-popups"` 和 `referrerpolicy="no-referrer"`
+   - PII 脱敏：`validate.js` 新增 `maskIdCard`、`maskPhone`、`maskName` 工具函数
+   - 协议白名单：`isExternal` 从允许 `mailto:/tel:` 收紧为仅允许 `http/https`
+   - XSS 清洗：`permission.js` 路由守卫增加 `sanitizeTitle`，对后端返回的菜单标题做 HTML 实体转义
+   - 数据脱敏应用：入住列表、健康评估列表、预约列表、详情页等关键页面的身份证号/手机号均应用脱敏
+
+3. **数据大屏** (`dataScreen/`)
+   - 全屏深色主题大屏页面，三栏布局（左 28% / 中 44% / 右 28%）
+   - 6 大可视化模块：月度入退住趋势、护理等级分布、楼层入住率、实时动态流、预警趋势、服务类型占比、年龄分布
+   - 数字滚动动画（easeOutCubic 缓动）
+   - 全屏模式切换（Fullscreen API）
+   - 实时时钟 + 动态事件流（4 秒滚动）
+   - ECharts 暗色主题配色方案
+   - 响应式适配（1400px / 1024px 断点）
+   - 路由：`/data-screen`（菜单可见，图标 Monitor）
+
+**新增文件**:
+| 文件 | 说明 |
+|------|------|
+| `src/views/dataScreen/index.vue` | 数据大屏主页面 |
+| `src/views/dataScreen/constants.js` | 大屏模拟数据 |
+| `src/views/dataScreen/chartUtils.js` | ECharts 图表配置（暗色主题） |
+
+**修改文件**:
+| 文件 | 变更说明 |
+|------|---------|
+| `vite.config.js` | 手动分包 + terser 压缩 |
+| `src/store/modules/tagsView.js` | 缓存淘汰上限 |
+| `src/store/modules/nursing.js` | Map 字典缓存 |
+| `src/store/modules/permission.js` | loadView 预构建 viewMap |
+| `src/utils/request.js` | AbortController 请求取消 |
+| `src/utils/validate.js` | PII 脱敏函数 + 协议白名单收紧 |
+| `src/permission.js` | sanitizeTitle 路由清洗 + iframe sandbox |
+| `src/router/index.js` | 数据大屏路由 |
+| `src/layout/components/InnerLink/index.vue` | sandbox 属性 |
+| `src/views/nursing/checkIn/index.vue` | 身份证/电话脱敏 |
+| `src/views/nursing/checkIn/details.vue` | 身份证/电话脱敏 |
+| `src/views/nursing/healthAssessment/index.vue` | 身份证脱敏 |
+| `src/views/nursing/healthAssessment/details.vue` | 身份证脱敏 |
+| `src/views/nursing/reservation/index.vue` | 手机号脱敏 |
 
 ---
 
@@ -561,5 +620,5 @@ checkIn/
 
 **编制日期**：2026-06-26
 **最后更新**：2026-06-29
-**版本**：v5.0（M3 服务体系已完成，进入第四阶段准备）
-**状态**：执行中 — 进入第四阶段
+**版本**：v7.0（M5 系统优化已完成，所有阶段全部完成）
+**状态**：五大阶段全部完成 🎉

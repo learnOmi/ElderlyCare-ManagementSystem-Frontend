@@ -83,7 +83,11 @@
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="编号" align="center" prop="id" width="80" />
       <el-table-column label="预约人姓名" align="center" prop="name" />
-      <el-table-column label="预约人手机" align="center" prop="mobile" width="120" />
+      <el-table-column label="预约人手机" align="center" prop="mobile" width="120">
+        <template #default="scope">
+          <span>{{ maskPhone(scope.row.mobile) }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="预约类型" align="center" prop="type" width="100">
         <template #default="scope">
           <el-tag :type="scope.row.type === 0 ? 'primary' : 'success'">
@@ -220,6 +224,7 @@ import {
   addReservation,
   updateReservation
 } from '@/api/nursing/reservation'
+import { maskPhone } from '@/utils/validate'
 
 const { proxy } = getCurrentInstance()
 

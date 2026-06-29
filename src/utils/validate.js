@@ -32,12 +32,58 @@ export function isHttp(url) {
 }
 
 /**
- * 判断path是否为外链
+ * 判断path是否为外链（仅允许 http/https 协议，阻止 javascript:/data:/mailto:/tel: 等危险协议）
  * @param {string} path
  * @returns {Boolean}
  */
 export function isExternal(path) {
-  return /^(https?:|mailto:|tel:)/.test(path)
+  return /^(https?:)/.test(path)
+}
+
+/**
+ * 验证 URL 协议是否安全（仅允许 http/https）
+ * @param {string} url
+ * @returns {Boolean}
+ */
+export function isSafeUrl(url) {
+  if (!url) return false
+  return /^(https?:)/.test(url)
+}
+
+/**
+ * 脱敏身份证号：保留前3后4，中间用 * 替换
+ * 例：110101199001011234 → 110***********1234
+ * @param {string} idCard
+ * @returns {string}
+ */
+export function maskIdCard(idCard) {
+  if (!idCard || idCard.length < 7) return idCard || ''
+  return idCard.substring(0, 3) + '*'.repeat(idCard.length - 7) + idCard.substring(idCard.length - 4)
+}
+
+/**
+ * 脱敏手机号：保留前3后4，中间用 * 替换
+ * 例：13812345678 → 138****5678
+ * @param {string} phone
+ * @returns {string}
+ */
+export function maskPhone(phone) {
+  if (!phone || phone.length < 7) return phone || ''
+  return phone.substring(0, 3) + '****' + phone.substring(phone.length - 4)
+}
+
+/**
+ * 脱敏姓名：隐藏中间字符
+ * 例：张三 → 张*；欧阳修 → 欧*修
+ * @param {string} name
+ * @returns {string}
+ */
+export function maskName(name) {
+  if (!name || name.length <= 1) return name || ''
+  if (name.length === 2) return name.charAt(0) + '*'
+  const len = name.length
+  const starsCount = len - 2
+  return name.charAt(0) + '*'.repeat(Math.max(starsCount, 1)) + name.charAt(len - 1)
 }
 
 /**

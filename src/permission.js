@@ -17,10 +17,28 @@ const isWhiteList = (path) => {
   return whiteList.some(pattern => isPathMatch(pattern, path))
 }
 
+/**
+ * 清洗路由标题：去除危险字符，防止 XSS 注入
+ * @param {string} title
+ * @returns {string}
+ */
+function sanitizeTitle(title) {
+  if (typeof title !== 'string') return '未命名'
+  return title
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/\//g, '')
+    .trim()
+    .slice(0, 50)
+}
+
 router.beforeEach((to, from, next) => {
   NProgress.start()
   if (getToken()) {
-    to.meta.title && useSettingsStore().setTitle(to.meta.title)
+    to.meta.title && useSettingsStore().setTitle(sanitizeTitle(to.meta.title))
     /* has token*/
     if (to.path === '/login') {
       next({ path: '/' })

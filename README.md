@@ -61,12 +61,16 @@ src/
 │   │   ├── serveOldPeople/    # 服务老人
 │   │   ├── serveArrange/      # 临时服务排班
 │   │   ├── contract/          # 合同管理
-│   │   └── components/     # 入住管理子组件
-│   │       ├── ApplyForm.vue
-│   │       ├── TransactForm.vue
-│   │       ├── ConfigurationForm.vue
-│   │       └── Family.vue
-│   ├── dashboard/          # 工作台
+│   │   ├── device/            # 设备管理
+│   │   ├── alertRule/         # 预警规则
+│   │   ├── alertData/         # 预警数据
+│   │   └── smartBed/          # 智能床位
+│   └── components/            # 入住管理子组件
+│       ├── ApplyForm.vue
+│       ├── TransactForm.vue
+│       ├── ConfigurationForm.vue
+│       └── Family.vue
+│   ├── dashboard/             # 工作台
 │   └── ...
 ├── router/                 # 路由配置
 │   ├── index.js            # 路由主配置
@@ -272,6 +276,87 @@ src/
 **修复的问题**:
 - 修复状态切换接口不存在导致的 "Request method 'PUT' not supported" 错误
 - 修复 el-switch 状态类型不匹配导致的无限弹窗循环问题
+
+---
+
+### 第四阶段（2026-06-29）— 智能监测与优化
+
+**目标**: 接入物联网设备、完善预警体系、智能床位监测
+
+**完成内容**:
+
+1. **设备管理** (`nursing/device/`)
+   - 设备列表页（`index.vue`）
+   - 设备 CRUD（设备名称、编号、类型、绑定状态、在线状态）
+   - 设备详情弹窗
+   - API: `src/api/nursing/device.js`
+
+2. **预警规则** (`nursing/alertRule/`)
+   - 预警规则列表页（`index.vue`）
+   - 规则 CRUD（规则名称、编码、设备类型、监测指标、阈值条件、预警级别）
+   - 启用/禁用开关
+   - API: `src/api/nursing/alertRule.js`
+
+3. **预警数据** (`nursing/alertData/`)
+   - 预警数据列表页（`index.vue`）
+   - 预警统计卡片（未处理、高危、今日、本周）
+   - 预警处理弹窗（已处理/忽略）
+   - 批量处理和批量忽略功能
+   - API: `src/api/nursing/alertData.js`
+
+4. **智能床位** (`nursing/smartBed/`)
+   - 智能床位监测页（`index.vue`）
+   - 床位状态统计（在床、离床、异常、设备在线数）
+   - 卡片视图和列表视图切换
+   - 床位详情弹窗（实时数据展示）
+   - API: `src/api/nursing/smartBed.js`
+
+5. **菜单与权限**
+   - 更新 `sql/nursing_menu.sql`，添加智能监测模块菜单
+   - 设备管理、预警规则、预警数据、智能床位四个子菜单
+
+**新增 API 文件**:
+| 文件 | 说明 |
+|------|------|
+| device.js | 设备管理接口 |
+| alertRule.js | 预警规则接口 |
+| alertData.js | 预警数据接口 |
+| smartBed.js | 智能床位接口 |
+
+---
+
+### 第五阶段（2026-06-29）— 系统优化
+
+**目标**: 性能优化、安全加固、数据大屏
+
+**完成内容**:
+
+1. **性能优化**
+   - 手动分包：`vite.config.js` 添加 `manualChunks`，将 vue/vue-router/pinia、element-plus/icons、echarts 拆分为独立 chunk
+   - 缓存淘汰：`tagsView.js` 添加 `MAX_CACHED_VIEWS=30` / `MAX_VISITED_VIEWS=50` 上限，FIFO 淘汰策略
+   - Map 查找：`nursing.js` 字典 store 增加 `dictMaps`（Map 缓存），`getDictLabel`/`getDictTagType` 从 O(n) 降为 O(1)
+   - 请求取消：`request.js` 增加 `AbortController` 管理器，同 URL 新请求自动取消旧请求，避免竞态覆盖
+   - 路由加载优化：`permission.js` 的 `loadView` 从 O(n) 遍历改为预构建 `viewMap` 对象，O(1) 查找
+
+2. **安全加固**
+   - iframe 沙箱：`InnerLink/index.vue` 添加 `sandbox="allow-scripts allow-same-origin allow-forms allow-popups"`
+   - PII 脱敏：`validate.js` 新增 `maskIdCard`、`maskPhone`、`maskName` 工具函数
+   - 协议白名单：`isExternal` 收紧为仅允许 `http/https`
+   - XSS 清洗：`permission.js` 路由守卫增加 `sanitizeTitle`
+   - 数据脱敏应用：入住列表/详情、健康评估列表/详情、预约列表等关键页面
+
+3. **数据大屏** (`dataScreen/`)
+   - 全屏深色主题大屏页面，三栏布局
+   - 6 大可视化模块：月度入退住趋势、护理等级分布、楼层入住率、实时动态流、预警趋势、服务类型占比、年龄分布
+   - 数字滚动动画 + 全屏模式切换 + 实时时钟
+   - 路由：`/data-screen`
+
+**新增文件**:
+| 文件 | 说明 |
+|------|------|
+| `src/views/dataScreen/index.vue` | 数据大屏主页面 |
+| `src/views/dataScreen/constants.js` | 大屏模拟数据 |
+| `src/views/dataScreen/chartUtils.js` | ECharts 图表配置 |
 
 ## 部署说明
 

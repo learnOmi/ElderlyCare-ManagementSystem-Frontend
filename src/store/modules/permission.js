@@ -8,6 +8,13 @@ import InnerLink from '@/layout/components/InnerLink'
 // 匹配views里面所有的.vue文件
 const modules = import.meta.glob('./../../views/**/*.vue')
 
+// 预构建 viewPath -> lazy component 映射，避免每次路由导航时 O(n) 遍历
+const viewMap = {}
+for (const path in modules) {
+  const dir = path.split('views/')[1].split('.vue')[0]
+  viewMap[dir] = () => modules[path]()
+}
+
 const usePermissionStore = defineStore(
   'permission',
   {
@@ -114,14 +121,7 @@ export function filterDynamicRoutes(routes) {
 }
 
 export const loadView = (view) => {
-  let res
-  for (const path in modules) {
-    const dir = path.split('views/')[1].split('.vue')[0]
-    if (dir === view) {
-      res = () => modules[path]()
-    }
-  }
-  return res
+  return viewMap[view]
 }
 
 export default usePermissionStore

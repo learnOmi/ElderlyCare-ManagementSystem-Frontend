@@ -46,7 +46,11 @@
     <el-table v-loading="loading" :data="assessmentList">
       <el-table-column label="序号" type="index" align="center" width="55" />
       <el-table-column label="老人姓名" align="center" prop="elderName" width="150" />
-      <el-table-column label="身份证号" align="center" prop="idCard" width="200" />
+      <el-table-column label="身份证号" align="center" prop="idCard" width="200">
+        <template #default="scope">
+          <span>{{ maskIdCard(scope.row.idCard) }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="健康评分" align="center" prop="healthScore" width="100" />
       <el-table-column label="建议入住" align="center" prop="suggestionForAdmission" width="100">
         <template #default="scope">
@@ -165,6 +169,7 @@ import {
   addHealthAssessment
 } from '@/api/nursing/healthAssessment'
 import { getToken } from '@/utils/auth'
+import { maskIdCard } from '@/utils/validate'
 
 const { proxy } = getCurrentInstance()
 

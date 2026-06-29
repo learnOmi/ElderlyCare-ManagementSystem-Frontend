@@ -89,6 +89,21 @@ export const constantRoutes = [
         meta: { title: '个人中心', icon: 'user' }
       }
     ]
+  },
+  {
+    path: '/data-screen',
+    component: Layout,
+    hidden: false,
+    redirect: 'noRedirect',
+    meta: { title: '数据大屏', icon: 'Monitor' },
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/dataScreen/index'),
+        name: 'DataScreen',
+        meta: { title: '运营数据大屏', icon: 'Monitor' }
+      }
+    ]
   }
 ]
 

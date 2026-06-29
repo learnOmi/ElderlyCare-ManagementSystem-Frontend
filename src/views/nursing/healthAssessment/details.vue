@@ -4,7 +4,7 @@
     <el-card header="基本信息" class="section-card">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="老人姓名">{{ detail.elderName || '--' }}</el-descriptions-item>
-        <el-descriptions-item label="身份证号">{{ detail.idCard || '--' }}</el-descriptions-item>
+        <el-descriptions-item label="身份证号">{{ detail.idCard ? maskIdCard(detail.idCard) : '--' }}</el-descriptions-item>
         <el-descriptions-item label="出生日期">{{ detail.birthDate || '--' }}</el-descriptions-item>
         <el-descriptions-item label="年龄">{{ detail.age || '--' }}</el-descriptions-item>
         <el-descriptions-item label="性别">
@@ -85,6 +85,7 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getHealthAssessment } from '@/api/nursing/healthAssessment'
+import { maskIdCard } from '@/utils/validate'
 import AgeDistribution from './components/AgeDistribution.vue'
 import SystemDistribution from './components/SystemDistribution.vue'
 

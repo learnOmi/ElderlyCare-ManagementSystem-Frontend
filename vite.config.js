@@ -36,7 +36,20 @@ export default defineConfig(({ mode, command }) => {
         output: {
           chunkFileNames: 'static/js/[name]-[hash].js',
           entryFileNames: 'static/js/[name]-[hash].js',
-          assetFileNames: 'static/[ext]/[name]-[hash].[ext]'
+          assetFileNames: 'static/[ext]/[name]-[hash].[ext]',
+          // 手动分包：将大型第三方库拆分为独立 chunk，利用浏览器并行缓存
+          manualChunks: {
+            'vendor-vue': ['vue', 'vue-router', 'pinia'],
+            'element-plus': ['element-plus', '@element-plus/icons-vue'],
+            'echarts': ['echarts']
+          }
+        }
+      },
+      // 压缩配置：生产环境移除 console 和 debugger
+      terserOptions: {
+        compress: {
+          drop_console: env.VITE_BUILD_COMPRESS !== 'true',
+          drop_debugger: env.VITE_BUILD_COMPRESS !== 'true'
         }
       }
     },

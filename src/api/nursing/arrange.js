@@ -1,7 +1,7 @@
 import request from '@/utils/request'
 
 // 查询护理任务列表
-export function listarrange(query) {
+export function listNursingTask(query) {
   return request({
     url: '/nursing/arrange/list',
     method: 'get',
@@ -10,7 +10,7 @@ export function listarrange(query) {
 }
 
 // 查询护理任务详情
-export function getarrange(id) {
+export function getNursingTask(id) {
   return request({
     url: '/nursing/arrange/' + id,
     method: 'get'

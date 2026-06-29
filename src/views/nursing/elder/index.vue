@@ -21,7 +21,7 @@
       <el-form-item label="性别" prop="gender">
         <el-select v-model="queryParams.gender" placeholder="请选择性别" clearable>
           <el-option
-            v-for="item in genderOptions"
+            v-for="item in nursingDict.gender.value"
             :key="item.value"
             :label="item.label"
             :value="item.value"
@@ -117,7 +117,7 @@
             <el-form-item label="性别" prop="gender">
               <el-radio-group v-model="form.gender">
                 <el-radio
-                  v-for="item in genderOptions"
+                  v-for="item in nursingDict.gender.value"
                   :key="item.value"
                   :value="item.value"
                 >{{ item.label }}</el-radio>
@@ -196,7 +196,7 @@
         <el-form-item label="入住状态" prop="checkInStatus">
           <el-radio-group v-model="form.checkInStatus">
             <el-radio
-              v-for="item in checkInStatusOptions"
+              v-for="item in nursingDict.check_in_status.value"
               :key="item.value"
               :value="item.value"
             >{{ item.label }}</el-radio>
@@ -217,18 +217,15 @@
 </template>
 
 <script setup name="Elder">
-import { ref, reactive, toRefs, getCurrentInstance, computed } from 'vue'
+import { ref, reactive, toRefs, getCurrentInstance } from 'vue'
 import { listElderPageQuery, getElder, delElder, addElder, updateElder } from "@/api/nursing/elder"
 import { useRouter } from 'vue-router'
-import useNursingStore from '@/store/modules/nursing'
-import { getDictLabel, getDictTagType } from '@/utils/nursingDict'
+import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
-const nursingStore = useNursingStore()
 
-const genderOptions = computed(() => nursingStore.genderOptions)
-const checkInStatusOptions = computed(() => nursingStore.checkInStatusOptions)
+const nursingDict = useNursingDict('gender', 'check_in_status')
 
 // 列表数据
 const elderList = ref([])
@@ -350,6 +347,13 @@ function handleUpdate(row) {
   const _id = row.id || ids.value
   getElder(_id).then(response => {
     form.value = response.data
+    // 确保性别和入住状态为字符串类型，与字典值类型一致
+    if (form.value.gender != null) {
+      form.value.gender = String(form.value.gender)
+    }
+    if (form.value.checkInStatus != null) {
+      form.value.checkInStatus = String(form.value.checkInStatus)
+    }
     open.value = true
     title.value = "修改老人"
   })

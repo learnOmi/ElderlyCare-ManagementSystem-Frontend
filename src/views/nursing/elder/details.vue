@@ -125,11 +125,13 @@
 import { ref, getCurrentInstance } from 'vue'
 import { getElder } from "@/api/nursing/elder"
 import { useRoute, useRouter } from 'vue-router'
-import { getDictLabel, getDictTagType } from '@/utils/nursingDict'
+import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()
 const router = useRouter()
+
+const nursingDict = useNursingDict('gender', 'check_in_status', 'yes_no', 'nursing_level')
 
 // 老人基本信息
 const elderInfo = ref({})

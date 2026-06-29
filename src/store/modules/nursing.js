@@ -1,80 +1,64 @@
 import { defineStore } from 'pinia'
+import { getDicts } from '@/api/system/dict/data'
+
+const dictTypeMap = {
+  genderOptions: 'sys_user_sex',
+  healthStatusOptions: 'nursing_health_status',
+  checkInStatusOptions: 'nursing_check_in_status',
+  nursingLevelOptions: 'nursing_level',
+  familyRelationOptions: 'nursing_family_relation',
+  auditStatusOptions: 'sys_audit_status',
+  reservationStatusOptions: 'nursing_reservation_status',
+  reservationTypeOptions: 'nursing_reservation_type',
+  bedStatusOptions: 'nursing_bed_status',
+  roomStatusOptions: 'nursing_room_status',
+  roomTypeOptions: 'nursing_room_type',
+  planStatusOptions: 'sys_normal_disable',
+  yesNoOptions: 'sys_yes_no'
+}
 
 const useNursingStore = defineStore('nursing', {
   state: () => ({
-    genderOptions: [
-      { label: '男', value: 0, tagType: '' },
-      { label: '女', value: 1, tagType: 'danger' }
-    ],
-    healthStatusOptions: [
-      { label: '健康', value: 0, tagType: 'success' },
-      { label: '良好', value: 1, tagType: 'primary' },
-      { label: '较差', value: 2, tagType: 'warning' },
-      { label: '重病', value: 3, tagType: 'danger' }
-    ],
-    checkInStatusOptions: [
-      { label: '未入住', value: 0, tagType: 'info' },
-      { label: '已入住', value: 1, tagType: 'success' },
-      { label: '退住中', value: 2, tagType: 'warning' },
-      { label: '已退住', value: 3, tagType: 'danger' }
-    ],
-    nursingLevelOptions: [
-      { label: '自理', value: 1, tagType: 'success' },
-      { label: '半自理', value: 2, tagType: 'primary' },
-      { label: '全护理', value: 3, tagType: 'warning' },
-      { label: '特护', value: 4, tagType: 'danger' }
-    ],
-    familyRelationOptions: [
-      { label: '子女', value: '子女', tagType: '' },
-      { label: '配偶', value: '配偶', tagType: '' },
-      { label: '父母', value: '父母', tagType: '' },
-      { label: '兄弟姐妹', value: '兄弟姐妹', tagType: '' },
-      { label: '其他', value: '其他', tagType: 'info' }
-    ],
-    auditStatusOptions: [
-      { label: '待审核', value: 0, tagType: 'warning' },
-      { label: '审核通过', value: 1, tagType: 'success' },
-      { label: '审核拒绝', value: 2, tagType: 'danger' }
-    ],
-    reservationStatusOptions: [
-      { label: '待确认', value: 0, tagType: 'warning' },
-      { label: '已确认', value: 1, tagType: 'success' },
-      { label: '已取消', value: 2, tagType: 'info' },
-      { label: '已完成', value: 3, tagType: 'success' }
-    ],
-    reservationTypeOptions: [
-      { label: '参观预约', value: 0, tagType: 'primary' },
-      { label: '探访预约', value: 1, tagType: 'success' }
-    ],
-    bedStatusOptions: [
-      { label: '空床', value: 0, tagType: 'success' },
-      { label: '已入住', value: 1, tagType: 'danger' },
-      { label: '维修中', value: 2, tagType: 'warning' },
-      { label: '预订', value: 3, tagType: 'info' }
-    ],
-    roomStatusOptions: [
-      { label: '空闲', value: 0, tagType: 'success' },
-      { label: '部分入住', value: 1, tagType: 'primary' },
-      { label: '满员', value: 2, tagType: 'danger' }
-    ],
-    roomTypeOptions: [
-      { label: '单人间', value: '0', tagType: 'success' },
-      { label: '双人间', value: '1', tagType: 'primary' },
-      { label: '三人间', value: '2', tagType: '' },
-      { label: '四人间', value: '3', tagType: '' },
-      { label: '套间', value: '4', tagType: 'warning' },
-      { label: 'VIP间', value: '5', tagType: 'danger' }
-    ],
-    planStatusOptions: [
-      { label: '启用', value: 0, tagType: 'success' },
-      { label: '停用', value: 1, tagType: 'info' }
-    ],
-    yesNoOptions: [
-      { label: '否', value: 0, tagType: 'info' },
-      { label: '是', value: 1, tagType: 'success' }
-    ]
+    genderOptions: [],
+    healthStatusOptions: [],
+    checkInStatusOptions: [],
+    nursingLevelOptions: [],
+    familyRelationOptions: [],
+    auditStatusOptions: [],
+    reservationStatusOptions: [],
+    reservationTypeOptions: [],
+    bedStatusOptions: [],
+    roomStatusOptions: [],
+    roomTypeOptions: [],
+    planStatusOptions: [],
+    yesNoOptions: []
   }),
   actions: {
+    async loadDict(dictName) {
+      const dictType = dictTypeMap[dictName]
+      if (!dictType) return []
+      if (this[dictName] && this[dictName].length > 0) {
+        return this[dictName]
+      }
+      try {
+        const resp = await getDicts(dictType)
+        this[dictName] = resp.data.map(p => ({
+          label: p.dictLabel,
+          value: p.dictValue,
+          tagType: p.listClass,
+          elTagType: p.listClass,
+          elTagClass: p.cssClass
+        }))
+        return this[dictName]
+      } catch (error) {
+        console.error(`Failed to load dict ${dictType}:`, error)
+        return []
+      }
+    },
+    async loadAllDicts() {
+      const promises = Object.keys(dictTypeMap).map(key => this.loadDict(key))
+      await Promise.all(promises)
+    },
     getGenderOptions() {
       return this.genderOptions
     },
@@ -134,13 +118,13 @@ const useNursingStore = defineStore('nursing', {
     },
     getDictLabel(dictName, value) {
       const options = this.getDictOptions(dictName)
-      const item = options.find(opt => opt.value === value)
+      const item = options.find(opt => String(opt.value) === String(value))
       return item ? item.label : '未知'
     },
     getDictTagType(dictName, value) {
       const options = this.getDictOptions(dictName)
-      const item = options.find(opt => opt.value === value)
-      return item ? item.tagType : 'info'
+      const item = options.find(opt => String(opt.value) === String(value))
+      return item ? (item.tagType || item.elTagType || 'info') : 'info'
     }
   }
 })

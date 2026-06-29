@@ -230,11 +230,13 @@ import Family from './components/Family.vue'
 import ConfigurationForm from './components/ConfigurationForm.vue'
 import TransactForm from './components/TransactForm.vue'
 import { applyCheckIn, getCheckInInfo } from '@/api/nursing/checkIn'
-import { getDictLabel, getDictTagType } from '@/utils/nursingDict'
+import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()
 const router = useRouter()
+
+const nursingDict = useNursingDict('gender', 'health_status', 'check_in_status', 'bed_status', 'yes_no', 'plan_status')
 
 const type = computed(() => route.query.type || 'add')
 const id = computed(() => route.query.id)

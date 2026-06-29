@@ -13,7 +13,7 @@
       <el-form-item label="房间类型" prop="roomType">
         <el-select v-model="queryParams.roomType" placeholder="请选择房间类型" clearable>
           <el-option
-            v-for="item in roomTypeOptions"
+            v-for="item in nursingDict.room_type.value"
             :key="item.value"
             :label="item.label"
             :value="item.value"
@@ -186,12 +186,11 @@ import {
   addRoomType,
   updateRoomType
 } from '@/api/nursing/roomType'
-import useNursingStore from '@/store/modules/nursing'
+import { useNursingDict } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
-const nursingStore = useNursingStore()
 
-const roomTypeOptions = computed(() => nursingStore.roomTypeOptions)
+const nursingDict = useNursingDict('room_type')
 const statusOptions = [
   { label: '启用', value: '0' },
   { label: '停用', value: '1' }

@@ -27,7 +27,13 @@ src/
 │   │   ├── room.js         # 房间管理
 │   │   ├── bed.js          # 床位管理
 │   │   ├── arrange.js      # 护理排班
-│   │   └── healthAssessment.js  # 健康评估
+│   │   ├── healthAssessment.js  # 健康评估
+│   │   ├── level.js        # 服务等级
+│   │   ├── plan.js         # 服务计划
+│   │   ├── project.js      # 服务项目
+│   │   ├── serveOldPeople.js  # 服务老人
+│   │   ├── serveArrange.js    # 临时服务排班
+│   │   └── contract.js     # 合同管理
 │   ├── dashboard/          # 工作台接口
 │   ├── system/             # 系统管理接口
 │   └── ...
@@ -49,6 +55,12 @@ src/
 │   │   │   └── components/
 │   │   │       ├── AgeDistribution.vue  # 年龄分布堆叠柱状图
 │   │   │       └── SystemDistribution.vue  # 系统健康雷达图
+│   │   ├── level/             # 服务等级
+│   │   ├── plan/              # 服务计划
+│   │   ├── project/           # 服务项目
+│   │   ├── serveOldPeople/    # 服务老人
+│   │   ├── serveArrange/      # 临时服务排班
+│   │   ├── contract/          # 合同管理
 │   │   └── components/     # 入住管理子组件
 │   │       ├── ApplyForm.vue
 │   │       ├── TransactForm.vue
@@ -199,6 +211,67 @@ src/
 |------|----------|----------|
 | 排班详情 | `/nursing/arrange/details` | nursingHiddenRoutes.js |
 | 健康评估详情 | `/nursing/healthAssessment/details` | nursingHiddenRoutes.js |
+
+---
+
+### 第三阶段（2026-06-29）— 服务管理与合同
+
+**目标**: 构建服务管理体系和合同管理
+
+**完成内容**:
+
+1. **服务等级管理** (`nursing/level/`)
+   - 服务等级列表页（`index.vue`）
+   - 服务等级 CRUD（等级名称、等级代码、描述、排序、状态）
+   - 启用/禁用开关（el-switch）
+   - API: `src/api/nursing/level.js`
+
+2. **服务项目管理** (`nursing/project/`)
+   - 服务项目列表页（`index.vue`）
+   - 服务项目 CRUD（项目名称、服务类型、描述、服务时长、单价）
+   - 服务类型：生活护理/医疗护理/康复护理/心理护理/其他服务
+   - API: `src/api/nursing/project.js`
+
+3. **服务计划管理** (`nursing/plan/`)
+   - 服务计划列表页（`index.vue`）
+   - 服务计划 CRUD（计划名称、描述、关联服务等级、排序、状态）
+   - 启用/禁用开关（el-switch）
+   - API: `src/api/nursing/plan.js`
+
+4. **服务老人管理** (`nursing/serveOldPeople/`)
+   - 服务老人列表页（`index.vue`）
+   - 服务配置（老人、服务等级、服务计划、服务周期）
+   - API: `src/api/nursing/serveOldPeople.js`
+
+5. **临时服务排班** (`nursing/serveArrange/`)
+   - 临时服务排班列表页（`index.vue`）
+   - 手动安排临时性、计划外的服务任务
+   - 状态流转：待执行→进行中→已完成，支持暂停/恢复
+   - API: `src/api/nursing/serveArrange.js`
+
+6. **合同管理** (`nursing/contract/`)
+   - 合同列表页（`index.vue`）
+   - 合同 CRUD（合同编号、合同名称、老人、服务等级、金额、起止日期）
+   - 合同详情弹窗
+   - 合同续签功能（仅已生效状态可续签）
+   - API: `src/api/nursing/contract.js`
+
+7. **职责区分**
+   - **护理排班**：护理计划自动生成的任务执行跟踪（已有模块）
+   - **临时服务排班**：手动安排临时性、计划外的服务任务（新增模块）
+
+8. **字典扩展**
+   - 新增字典类型：合同状态(`nursing_contract_status`)、服务类型(`nursing_serve_type`)、服务状态(`nursing_serve_status`)
+   - 更新 `src/utils/nursingDict.js` 添加字典映射
+
+9. **菜单与权限**
+   - 更新 `sql/nursing_menu.sql`，添加服务管理二级目录及子菜单
+   - 服务管理菜单包含：服务等级、服务项目、服务计划、服务老人、临时服务排班
+   - 添加合同管理菜单到护理管理模块
+
+**修复的问题**:
+- 修复状态切换接口不存在导致的 "Request method 'PUT' not supported" 错误
+- 修复 el-switch 状态类型不匹配导致的无限弹窗循环问题
 
 ## 部署说明
 

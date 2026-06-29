@@ -17,7 +17,10 @@ const dictTypeMap = {
   plan_status: 'sys_normal_disable',
   yes_no: 'sys_yes_no',
   execute_cycle: 'nursing_execute_cycle',
-  alert_level: 'nursing_alert_level'
+  alert_level: 'nursing_alert_level',
+  contract_status: 'nursing_contract_status',
+  serve_type: 'nursing_serve_type',
+  serve_status: 'nursing_serve_status'
 }
 
 export function useNursingDict(...args) {

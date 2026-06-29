@@ -167,10 +167,10 @@ VALUES ('评估查询', @menuHealth, 1, '', '', 'F', '0', '0', 'nursing:healthAs
 ('评估删除', @menuHealth, 4, '', '', 'F', '0', '0', 'nursing:healthAssessment:remove', '#', 'admin', NOW(), '', NULL, '');
 
 -- =============================================================
--- 六、二级菜单：护理排班
+-- 六、二级菜单：护理排班（护理计划自动生成的任务执行跟踪）
 -- =============================================================
 INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-VALUES ('护理排班', @parentId_nursing, 4, 'arrange', 'nursing/arrange/index', 'C', '0', '0', 'nursing:arrange:list', 'date', 'admin', NOW(), '', NULL, '护理排班菜单');
+VALUES ('护理排班', @parentId_nursing, 4, 'arrange', 'nursing/arrange/index', 'C', '0', '0', 'nursing:arrange:list', 'date', 'admin', NOW(), '', NULL, '护理排班：管理护理计划自动生成的任务执行跟踪');
 SET @menuArrange = (SELECT menu_id FROM sys_menu WHERE menu_name = '护理排班' AND parent_id = @parentId_nursing);
 INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES ('排班查询', @menuArrange, 1, '', '', 'F', '0', '0', 'nursing:arrange:query', '#', 'admin', NOW(), '', NULL, ''),
@@ -205,10 +205,68 @@ VALUES ('规则查询', @menuAlertRule, 1, '', '', 'F', '0', '0', 'nursing:alert
 ('规则删除', @menuAlertRule, 4, '', '', 'F', '0', '0', 'nursing:alertRule:remove', '#', 'admin', NOW(), '', NULL, '');
 
 -- =============================================================
--- 八、二级菜单：合同管理
+-- 八、二级菜单：服务管理
 -- =============================================================
 INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-VALUES ('合同管理', @parentId_nursing, 6, 'contract', 'nursing/contract/index', 'C', '0', '0', 'nursing:contract:list', 'documentation', 'admin', NOW(), '', NULL, '合同管理菜单');
+VALUES ('服务管理', @parentId_nursing, 6, 'serve', 'ParentView', 'M', '0', '0', '', 'skill', 'admin', NOW(), '', NULL, '服务管理目录');
+
+SET @parentId_serveMgmt = (SELECT menu_id FROM sys_menu WHERE menu_name = '服务管理' AND parent_id = @parentId_nursing);
+
+-- 服务等级
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('服务等级', @parentId_serveMgmt, 1, 'level', 'nursing/level/index', 'C', '0', '0', 'nursing:level:list', 'chart', 'admin', NOW(), '', NULL, '服务等级菜单');
+SET @menuLevelMgmt = (SELECT menu_id FROM sys_menu WHERE menu_name = '服务等级' AND parent_id = @parentId_serveMgmt);
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('等级查询', @menuLevelMgmt, 1, '', '', 'F', '0', '0', 'nursing:level:query', '#', 'admin', NOW(), '', NULL, ''),
+('等级新增', @menuLevelMgmt, 2, '', '', 'F', '0', '0', 'nursing:level:add', '#', 'admin', NOW(), '', NULL, ''),
+('等级修改', @menuLevelMgmt, 3, '', '', 'F', '0', '0', 'nursing:level:edit', '#', 'admin', NOW(), '', NULL, ''),
+('等级删除', @menuLevelMgmt, 4, '', '', 'F', '0', '0', 'nursing:level:remove', '#', 'admin', NOW(), '', NULL, '');
+
+-- 服务计划
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('服务计划', @parentId_serveMgmt, 2, 'plan', 'nursing/plan/index', 'C', '0', '0', 'nursing:plan:list', 'form', 'admin', NOW(), '', NULL, '服务计划菜单');
+SET @menuPlanMgmt = (SELECT menu_id FROM sys_menu WHERE menu_name = '服务计划' AND parent_id = @parentId_serveMgmt);
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('计划查询', @menuPlanMgmt, 1, '', '', 'F', '0', '0', 'nursing:plan:query', '#', 'admin', NOW(), '', NULL, ''),
+('计划新增', @menuPlanMgmt, 2, '', '', 'F', '0', '0', 'nursing:plan:add', '#', 'admin', NOW(), '', NULL, ''),
+('计划修改', @menuPlanMgmt, 3, '', '', 'F', '0', '0', 'nursing:plan:edit', '#', 'admin', NOW(), '', NULL, ''),
+('计划删除', @menuPlanMgmt, 4, '', '', 'F', '0', '0', 'nursing:plan:remove', '#', 'admin', NOW(), '', NULL, '');
+
+-- 服务项目
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('服务项目', @parentId_serveMgmt, 3, 'project', 'nursing/project/index', 'C', '0', '0', 'nursing:project:list', 'example', 'admin', NOW(), '', NULL, '服务项目菜单');
+SET @menuProjectMgmt = (SELECT menu_id FROM sys_menu WHERE menu_name = '服务项目' AND parent_id = @parentId_serveMgmt);
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('项目查询', @menuProjectMgmt, 1, '', '', 'F', '0', '0', 'nursing:project:query', '#', 'admin', NOW(), '', NULL, ''),
+('项目新增', @menuProjectMgmt, 2, '', '', 'F', '0', '0', 'nursing:project:add', '#', 'admin', NOW(), '', NULL, ''),
+('项目修改', @menuProjectMgmt, 3, '', '', 'F', '0', '0', 'nursing:project:edit', '#', 'admin', NOW(), '', NULL, ''),
+('项目删除', @menuProjectMgmt, 4, '', '', 'F', '0', '0', 'nursing:project:remove', '#', 'admin', NOW(), '', NULL, '');
+
+-- 服务老人
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('服务老人', @parentId_serveMgmt, 4, 'serveOldPeople', 'nursing/serveOldPeople/index', 'C', '0', '0', 'nursing:serveOldPeople:list', 'user', 'admin', NOW(), '', NULL, '服务老人菜单');
+SET @menuServeOldPeople = (SELECT menu_id FROM sys_menu WHERE menu_name = '服务老人' AND parent_id = @parentId_serveMgmt);
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('服务查询', @menuServeOldPeople, 1, '', '', 'F', '0', '0', 'nursing:serveOldPeople:query', '#', 'admin', NOW(), '', NULL, ''),
+('服务新增', @menuServeOldPeople, 2, '', '', 'F', '0', '0', 'nursing:serveOldPeople:add', '#', 'admin', NOW(), '', NULL, ''),
+('服务修改', @menuServeOldPeople, 3, '', '', 'F', '0', '0', 'nursing:serveOldPeople:edit', '#', 'admin', NOW(), '', NULL, ''),
+('服务删除', @menuServeOldPeople, 4, '', '', 'F', '0', '0', 'nursing:serveOldPeople:remove', '#', 'admin', NOW(), '', NULL, '');
+
+-- 临时服务排班（手动安排临时性、计划外的服务任务）
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('临时服务排班', @parentId_serveMgmt, 5, 'serveArrange', 'nursing/serveArrange/index', 'C', '0', '0', 'nursing:serveArrange:list', 'date', 'admin', NOW(), '', NULL, '临时服务排班：手动安排临时性、计划外的服务任务');
+SET @menuServeArrange = (SELECT menu_id FROM sys_menu WHERE menu_name = '临时服务排班' AND parent_id = @parentId_serveMgmt);
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('排班查询', @menuServeArrange, 1, '', '', 'F', '0', '0', 'nursing:serveArrange:query', '#', 'admin', NOW(), '', NULL, ''),
+('排班新增', @menuServeArrange, 2, '', '', 'F', '0', '0', 'nursing:serveArrange:add', '#', 'admin', NOW(), '', NULL, ''),
+('排班修改', @menuServeArrange, 3, '', '', 'F', '0', '0', 'nursing:serveArrange:edit', '#', 'admin', NOW(), '', NULL, ''),
+('排班删除', @menuServeArrange, 4, '', '', 'F', '0', '0', 'nursing:serveArrange:remove', '#', 'admin', NOW(), '', NULL, '');
+
+-- =============================================================
+-- 九、二级菜单：合同管理
+-- =============================================================
+INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
+VALUES ('合同管理', @parentId_nursing, 7, 'contract', 'nursing/contract/index', 'C', '0', '0', 'nursing:contract:list', 'documentation', 'admin', NOW(), '', NULL, '合同管理菜单');
 SET @menuContract = (SELECT menu_id FROM sys_menu WHERE menu_name = '合同管理' AND parent_id = @parentId_nursing);
 INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES ('合同查询', @menuContract, 1, '', '', 'F', '0', '0', 'nursing:contract:query', '#', 'admin', NOW(), '', NULL, ''),
@@ -231,6 +289,15 @@ VALUES ('预约查询', @menuReservation, 1, '', '', 'F', '0', '0', 'nursing:res
 -- =============================================================
 -- 十、字典数据（使用INSERT IGNORE确保幂等性）
 -- =============================================================
+
+-- 性别字典（RuoYi系统默认字典，此处确保存在）
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('用户性别', 'sys_user_sex', '0', 'admin', NOW(), '用户性别列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '男', '0', 'sys_user_sex', '', 'primary', 'Y', '0', 'admin', NOW(), ''),
+(2, '女', '1', 'sys_user_sex', '', 'success', 'N', '0', 'admin', NOW(), ''),
+(3, '未知', '2', 'sys_user_sex', '', 'info', 'N', '0', 'admin', NOW(), '');
 
 -- 床位状态字典
 INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
@@ -300,6 +367,90 @@ INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `di
 VALUES (1, '天', '0', 'nursing_execute_cycle', '', 'primary', 'Y', '0', 'admin', NOW(), ''),
 (2, '周', '1', 'nursing_execute_cycle', '', 'success', 'N', '0', 'admin', NOW(), ''),
 (3, '月', '2', 'nursing_execute_cycle', '', 'warning', 'N', '0', 'admin', NOW(), '');
+
+-- 健康状态字典
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('健康状态', 'nursing_health_status', '0', 'admin', NOW(), '健康状态列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '健康', '0', 'nursing_health_status', '', 'success', 'Y', '0', 'admin', NOW(), ''),
+(2, '良好', '1', 'nursing_health_status', '', 'primary', 'N', '0', 'admin', NOW(), ''),
+(3, '较差', '2', 'nursing_health_status', '', 'warning', 'N', '0', 'admin', NOW(), ''),
+(4, '重病', '3', 'nursing_health_status', '', 'danger', 'N', '0', 'admin', NOW(), '');
+
+-- 护理等级字典
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('护理等级', 'nursing_level', '0', 'admin', NOW(), '护理等级列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '自理', '1', 'nursing_level', '', 'success', 'Y', '0', 'admin', NOW(), ''),
+(2, '半自理', '2', 'nursing_level', '', 'primary', 'N', '0', 'admin', NOW(), ''),
+(3, '全护理', '3', 'nursing_level', '', 'warning', 'N', '0', 'admin', NOW(), ''),
+(4, '特护', '4', 'nursing_level', '', 'danger', 'N', '0', 'admin', NOW(), '');
+
+-- 家属关系字典
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('家属关系', 'nursing_family_relation', '0', 'admin', NOW(), '家属关系列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '子女', '子女', 'nursing_family_relation', '', '', 'Y', '0', 'admin', NOW(), ''),
+(2, '配偶', '配偶', 'nursing_family_relation', '', '', 'N', '0', 'admin', NOW(), ''),
+(3, '父母', '父母', 'nursing_family_relation', '', '', 'N', '0', 'admin', NOW(), ''),
+(4, '兄弟姐妹', '兄弟姐妹', 'nursing_family_relation', '', '', 'N', '0', 'admin', NOW(), ''),
+(5, '其他', '其他', 'nursing_family_relation', '', 'info', 'N', '0', 'admin', NOW(), '');
+
+-- 房间状态字典
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('房间状态', 'nursing_room_status', '0', 'admin', NOW(), '房间状态列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '空闲', '0', 'nursing_room_status', '', 'success', 'Y', '0', 'admin', NOW(), ''),
+(2, '部分入住', '1', 'nursing_room_status', '', 'primary', 'N', '0', 'admin', NOW(), ''),
+(3, '满员', '2', 'nursing_room_status', '', 'danger', 'N', '0', 'admin', NOW(), '');
+
+-- 房型字典
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('房型', 'nursing_room_type', '0', 'admin', NOW(), '房型列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '单人间', '0', 'nursing_room_type', '', 'success', 'Y', '0', 'admin', NOW(), ''),
+(2, '双人间', '1', 'nursing_room_type', '', 'primary', 'N', '0', 'admin', NOW(), ''),
+(3, '三人间', '2', 'nursing_room_type', '', '', 'N', '0', 'admin', NOW(), ''),
+(4, '四人间', '3', 'nursing_room_type', '', '', 'N', '0', 'admin', NOW(), ''),
+(5, '套间', '4', 'nursing_room_type', '', 'warning', 'N', '0', 'admin', NOW(), ''),
+(6, 'VIP间', '5', 'nursing_room_type', '', 'danger', 'N', '0', 'admin', NOW(), '');
+
+-- 合同状态字典
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('合同状态', 'nursing_contract_status', '0', 'admin', NOW(), '合同状态列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '待签署', '0', 'nursing_contract_status', '', 'warning', 'Y', '0', 'admin', NOW(), ''),
+(2, '已生效', '1', 'nursing_contract_status', '', 'success', 'N', '0', 'admin', NOW(), ''),
+(3, '已到期', '2', 'nursing_contract_status', '', 'info', 'N', '0', 'admin', NOW(), ''),
+(4, '已终止', '3', 'nursing_contract_status', '', 'danger', 'N', '0', 'admin', NOW(), '');
+
+-- 服务类型字典
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('服务类型', 'nursing_serve_type', '0', 'admin', NOW(), '服务类型列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '生活护理', '0', 'nursing_serve_type', '', 'primary', 'Y', '0', 'admin', NOW(), ''),
+(2, '医疗护理', '1', 'nursing_serve_type', '', 'success', 'N', '0', 'admin', NOW(), ''),
+(3, '康复护理', '2', 'nursing_serve_type', '', 'warning', 'N', '0', 'admin', NOW(), ''),
+(4, '心理护理', '3', 'nursing_serve_type', '', 'info', 'N', '0', 'admin', NOW(), ''),
+(5, '其他服务', '4', 'nursing_serve_type', '', 'danger', 'N', '0', 'admin', NOW(), '');
+
+-- 服务状态字典
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('服务状态', 'nursing_serve_status', '0', 'admin', NOW(), '服务状态列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '待执行', '0', 'nursing_serve_status', '', 'warning', 'Y', '0', 'admin', NOW(), ''),
+(2, '进行中', '1', 'nursing_serve_status', '', 'primary', 'N', '0', 'admin', NOW(), ''),
+(3, '已完成', '2', 'nursing_serve_status', '', 'success', 'N', '0', 'admin', NOW(), ''),
+(4, '已取消', '3', 'nursing_serve_status', '', 'info', 'N', '0', 'admin', NOW(), ''),
+(5, '已暂停', '4', 'nursing_serve_status', '', 'danger', 'N', '0', 'admin', NOW(), '');
 
 -- =============================================================
 -- 十一、更新二级目录的component字段（修复INSERT IGNORE无法覆盖已有记录的问题）

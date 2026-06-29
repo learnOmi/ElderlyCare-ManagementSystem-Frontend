@@ -1,5 +1,15 @@
 <template>
   <div class="app-container">
+    <!-- 职责说明 -->
+    <el-alert
+      title="护理排班：管理护理计划自动生成的任务执行跟踪"
+      type="info"
+      description="任务来源于护理计划配置，按周期自动生成。护理员执行任务后记录执行结果。如需手动安排临时服务，请前往「临时服务排班」模块。"
+      :closable="false"
+      show-icon
+      class="mb12"
+    />
+
     <!-- 搜索表单 -->
     <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="100px">
       <el-form-item label="老人姓名" prop="elderName">

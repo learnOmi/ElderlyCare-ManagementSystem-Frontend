@@ -145,9 +145,7 @@ function getDetail(id) {
   getElder(id).then(response => {
     if (response.data) {
       elderInfo.value = response.data
-      // 模拟家属列表数据（实际应从接口获取）
       familyList.value = response.data.familyList || []
-      // 模拟入住记录数据（实际应从接口获取）
       checkInRecordList.value = response.data.checkInRecordList || []
     }
   })

@@ -47,14 +47,16 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200" align="center">
-        <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)">删除</el-button>
-          <el-button link type="primary" icon="View" @click="handleView(scope.row)">详情</el-button>
-          <el-button v-if="scope.row.status === '1'" link type="success" @click="handleRenew(scope.row)">续签</el-button>
-        </template>
-      </el-table-column>
+      <el-table-column label="操作" width="280" align="center">
+          <template #default="scope">
+            <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)">修改</el-button>
+            <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)">删除</el-button>
+            <el-button link type="primary" icon="View" @click="handleView(scope.row)">详情</el-button>
+            <el-button v-if="scope.row.status === '0'" link type="success" icon="Check" @click="handleSign(scope.row)">签署</el-button>
+            <el-button v-if="scope.row.status === '1'" link type="warning" icon="Close" @click="handleTerminate(scope.row)">终止</el-button>
+            <el-button v-if="scope.row.status === '1'" link type="success" @click="handleRenew(scope.row)">续签</el-button>
+          </template>
+        </el-table-column>
     </el-table>
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize" @pagination="getList" />
@@ -349,6 +351,36 @@ function handleView(row) {
   detailOpen.value = true
   getContract(row.id).then(response => {
     detailData.value = response.data
+  })
+}
+
+function handleSign(row) {
+  ElMessageBox.confirm('确认签署合同 "' + row.contractName + '" 吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    updateContract({ ...row, status: '1' }).then(() => {
+      ElMessage.success('合同签署成功')
+      getList()
+    }).catch(() => {
+      ElMessage.error('签署失败')
+    })
+  })
+}
+
+function handleTerminate(row) {
+  ElMessageBox.confirm('确认终止合同 "' + row.contractName + '" 吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'error'
+  }).then(() => {
+    updateContract({ ...row, status: '3' }).then(() => {
+      ElMessage.success('合同已终止')
+      getList()
+    }).catch(() => {
+      ElMessage.error('终止失败')
+    })
   })
 }
 

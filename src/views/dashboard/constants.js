@@ -159,14 +159,14 @@ export const DATE_OPTIONS = ['今日', '本周', '本月']
 
 // ---------- 快捷功能入口 ----------
 export const QUICK_ENTRIES = [
-  { name: '来访管理', path: '/appointment/comeVisit', icon: 'Calendar' },
-  { name: '入住申请', path: '/enterQuit/enter', icon: 'Plus' },
-  { name: '退住申请', path: '/enterQuit/quit', icon: 'Close' },
-  { name: '床位预览', path: '/nursing/roomType', icon: 'House' },
+  { name: '预约管理', path: '/nursing/reservation', icon: 'Calendar' },
+  { name: '入住申请', path: '/nursing/elder/checkIn', icon: 'Plus' },
+  { name: '床位预览', path: '/nursing/bed', icon: 'House' },
   { name: '用户管理', path: '/system/user', icon: 'User' },
-  { name: '护理等级', path: '/nursing/nursinglevel', icon: 'Star' },
+  { name: '护理等级', path: '/nursing/level', icon: 'Star' },
   { name: '护理项目', path: '/nursing/project', icon: 'Document' },
-  { name: '预警规则', path: '/nursing/alertRule', icon: 'Bell' }
+  { name: '预警规则', path: '/nursing/alertRule', icon: 'Bell' },
+  { name: '智能床位', path: '/nursing/smartBed', icon: 'Grid' }
 ]
 
 // ---------- 状态颜色映射 ----------

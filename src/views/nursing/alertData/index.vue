@@ -193,6 +193,10 @@
 import { ref, reactive, toRefs, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listAlertData, getAlertData, handleAlert, batchHandleAlert } from '@/api/nursing/alertData'
+import { useNursingDict } from '@/utils/nursingDict'
+
+// 使用字典获取告警级别和处理状态
+const { alert_level, alert_handle_status } = useNursingDict('alert_level', 'alert_handle_status')
 
 const loading = ref(false)
 const open = ref(false)
@@ -214,6 +218,7 @@ const stats = ref({
   week: 0
 })
 
+// 预警类型（无对应字典，保持硬编码）
 const alertTypeLabels = {
   '0': '心率异常',
   '1': '血压异常',
@@ -234,30 +239,6 @@ const alertTypeTags = {
   '6': 'warning'
 }
 
-const alertLevelLabels = {
-  '0': '低',
-  '1': '中',
-  '2': '高'
-}
-
-const alertLevelTypes = {
-  '0': 'info',
-  '1': 'warning',
-  '2': 'danger'
-}
-
-const handleStatusLabels = {
-  '0': '未处理',
-  '1': '已处理',
-  '2': '已忽略'
-}
-
-const handleStatusTags = {
-  '0': 'danger',
-  '1': 'success',
-  '2': 'info'
-}
-
 function getAlertTypeLabel(type) {
   return alertTypeLabels[type] || '未知'
 }
@@ -267,19 +248,39 @@ function getAlertTypeTag(type) {
 }
 
 function getAlertLevelLabel(level) {
-  return alertLevelLabels[level] || '未知'
+  // 优先使用字典
+  if (alert_level.value && alert_level.value.length > 0) {
+    const item = alert_level.value.find(opt => String(opt.value) === String(level))
+    return item ? item.label : '未知'
+  }
+  return level === '0' ? '一般' : level === '1' ? '重要' : level === '2' ? '紧急' : '未知'
 }
 
 function getAlertLevelType(level) {
-  return alertLevelTypes[level] || 'info'
+  // 优先使用字典
+  if (alert_level.value && alert_level.value.length > 0) {
+    const item = alert_level.value.find(opt => String(opt.value) === String(level))
+    return item ? (item.elTagType || 'info') : 'info'
+  }
+  return level === '0' ? 'info' : level === '1' ? 'warning' : level === '2' ? 'danger' : 'info'
 }
 
 function getHandleStatusLabel(status) {
-  return handleStatusLabels[status] || '未知'
+  // 优先使用字典
+  if (alert_handle_status.value && alert_handle_status.value.length > 0) {
+    const item = alert_handle_status.value.find(opt => String(opt.value) === String(status))
+    return item ? item.label : '未知'
+  }
+  return status === '0' ? '未处理' : status === '1' ? '已处理' : status === '2' ? '已忽略' : '未知'
 }
 
 function getHandleStatusTag(status) {
-  return handleStatusTags[status] || 'info'
+  // 优先使用字典
+  if (alert_handle_status.value && alert_handle_status.value.length > 0) {
+    const item = alert_handle_status.value.find(opt => String(opt.value) === String(status))
+    return item ? (item.elTagType || 'info') : 'info'
+  }
+  return status === '0' ? 'danger' : status === '1' ? 'success' : status === '2' ? 'info' : 'info'
 }
 
 const data = reactive({

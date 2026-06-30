@@ -78,6 +78,14 @@
       </el-table-column>
       <el-table-column label="护理等级" align="center" prop="levelName" />
       <el-table-column label="床位号" align="center" prop="bedName" />
+      <el-table-column label="评估建议" align="center" prop="assessmentSuggestion" width="100">
+        <template #default="scope">
+          <el-tag v-if="scope.row.assessmentSuggestion !== undefined" :type="scope.row.assessmentSuggestion === 0 ? 'success' : 'danger'" size="small">
+            {{ scope.row.assessmentSuggestion === 0 ? '建议入住' : '不建议' }}
+          </el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="入住时间" align="center" prop="checkInDate" width="120">
         <template #default="scope">
           <span>{{ parseTime(scope.row.checkInDate, '{y}-{m}-{d}') }}</span>
@@ -113,7 +121,8 @@
 <script setup name="CheckIn">
 import { ref, reactive, toRefs, getCurrentInstance } from 'vue'
 import { useRouter } from 'vue-router'
-import { listCheckIn, delCheckIn } from '@/api/nursing/checkIn'
+import { listCheckIn, updateCheckIn } from '@/api/nursing/checkIn'
+import { updateBed } from '@/api/nursing/bed'
 import { maskIdCard, maskPhone } from '@/utils/validate'
 
 const { proxy } = getCurrentInstance()
@@ -193,10 +202,13 @@ function handleEdit(row) {
 /** 退住 */
 function handleCheckOut(row) {
   proxy.$modal.confirm('确认办理老人【' + row.elderName + '】的退住手续吗？').then(function() {
-    return delCheckIn(row.id)
+    return Promise.all([
+      updateCheckIn({ id: row.id, status: 1 }),
+      row.bedId ? updateBed({ id: row.bedId, bedStatus: 0 }) : Promise.resolve()
+    ])
   }).then(() => {
     getList()
-    proxy.$modal.msgSuccess('退住成功')
+    proxy.$modal.msgSuccess('退住成功，床位已恢复空闲')
   }).catch(() => {})
 }
 

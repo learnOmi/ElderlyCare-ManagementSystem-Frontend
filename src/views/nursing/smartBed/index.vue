@@ -214,6 +214,10 @@ import { ref, reactive, toRefs, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { listSmartBed, getSmartBed, getBedRealtimeData } from '@/api/nursing/smartBed'
 import { listFloor } from '@/api/nursing/floor'
+import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
+
+// 使用字典获取床位监测状态标签和类型
+const { bed_monitor_status } = useNursingDict('bed_monitor_status')
 
 const loading = ref(false)
 const viewMode = ref('card')
@@ -234,36 +238,34 @@ const stats = ref({
   total: 0
 })
 
-const bedStatusLabels = {
-  '0': '在床',
-  '1': '离床',
-  '2': '异常',
-  '3': '空闲'
-}
-
-const bedStatusTagTypes = {
-  '0': 'success',
-  '1': 'warning',
-  '2': 'danger',
-  '3': 'info'
+// 卡片样式映射（根据字典值获取）
+const cardClassMap = {
+  '0': 'bed-on',    // 在床
+  '1': 'bed-off',   // 离床
+  '2': 'bed-alert', // 异常
+  '3': 'bed-empty'  // 空闲
 }
 
 function getBedStatusLabel(status) {
-  return bedStatusLabels[status] || '未知'
+  // 优先使用字典标签
+  if (bed_monitor_status.value && bed_monitor_status.value.length > 0) {
+    const item = bed_monitor_status.value.find(opt => String(opt.value) === String(status))
+    return item ? item.label : '未知'
+  }
+  return status === '0' ? '在床' : status === '1' ? '离床' : status === '2' ? '异常' : status === '3' ? '空闲' : '未知'
 }
 
 function getBedStatusTagType(status) {
-  return bedStatusTagTypes[status] || 'info'
+  // 优先使用字典标签类型
+  if (bed_monitor_status.value && bed_monitor_status.value.length > 0) {
+    const item = bed_monitor_status.value.find(opt => String(opt.value) === String(status))
+    return item ? (item.elTagType || 'info') : 'info'
+  }
+  return status === '0' ? 'success' : status === '1' ? 'warning' : status === '2' ? 'danger' : 'info'
 }
 
 function getBedCardClass(bed) {
-  const statusMap = {
-    '0': 'bed-on',
-    '1': 'bed-off',
-    '2': 'bed-alert',
-    '3': 'bed-empty'
-  }
-  return statusMap[bed.bedStatus] || 'bed-empty'
+  return cardClassMap[bed.bedStatus] || 'bed-empty'
 }
 
 function isAbnormal(value, type) {

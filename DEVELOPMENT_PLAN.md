@@ -148,8 +148,6 @@
 
 ### 3.2 详细阶段划分
 
----
-
 #### 第一阶段：基础搭建与客户入住（第1-4周）
 
 **目标**：构建工作台仪表盘、客户档案体系、预约流程、入住办理全流程
@@ -516,6 +514,8 @@ checkIn/
 | M3 - 服务体系 | 第13周末 | 服务管理 + 合同管理完整 | ✅ 已完成 |
 | M4 - 智能监测 | 第16周末 | 设备管理 + 预警系统 + 智能床位 | ✅ 已完成 |
 | M5 - 系统优化 | 2026-06-29 | 性能优化 + 安全加固 + 数据大屏 | ✅ 已完成 |
+| M6 - P0级修复 | 2026-06-30 | 字典映射修复 + 状态体系统一 + 数据一致性 | ✅ 已完成 |
+| M7 - 功能补齐与联动 | 2026-06-30 | 设备-床位绑定 + 入住床位联动 + 合同签署/终止 + 预约状态流转 + 健康评估-入住联动 + 老人详情真实数据 + 统一排班状态体系 + 冗余代码清理 | ✅ 已完成 |
 
 ### 7.2 验收 checklist
 
@@ -530,7 +530,9 @@ checkIn/
 
 ---
 
-### 第五阶段（2026-06-29）— 系统优化
+## 八、阶段完成记录
+
+### 8.1 第五阶段（2026-06-29）— 系统优化
 
 **目标**: 性能优化、安全加固、数据大屏
 
@@ -587,9 +589,211 @@ checkIn/
 
 ---
 
-## 八、附录
+### 8.2 第六阶段（2026-06-30）— P0级数据一致性修复
 
-### 8.1 参考资源
+**目标**: 修复业务分析报告中识别的P0级数据一致性问题，统一字典映射、状态体系和前后端数据格式
+
+**完成内容**:
+
+1. **P0-1: plan_status 字典映射错误修复**
+   - **问题**: `plan_status` 错误映射到 `sys_normal_disable`（启用/禁用字典），导致计划状态显示为"正常/停用"而非业务状态
+   - **修复**: 新增 `nursing_plan_status` 业务字典，包含「待执行(0)/进行中(1)/已完成(2)/已暂停(3)」四种状态
+   - **更新**: `nursingDict.js` 中 `plan_status` 映射改为 `nursing_plan_status`
+   - **影响模块**: 护理计划、服务计划
+
+2. **P0-2: 家属关系字典值不匹配修复**
+   - **问题**: SQL 字典值为中文（'子女','配偶'），前端使用数字 0-4，导致字典查找失败
+   - **修复**: 统一 `nursing_family_relation` 字典值为数字编码：0-子女、1-配偶、2-父母、3-兄弟姐妹、4-其他
+   - **更新**: `sql/nursing_menu.sql` 中字典数据值调整
+   - **影响模块**: 老人档案-家属信息、入住管理-家属信息
+
+3. **P0-3: 护理等级字典值偏移修复**
+   - **问题**: SQL 字典值为 1-4，前端使用 0-3，导致等级显示错位
+   - **修复**: 统一 `nursing_level` 字典值为 0-3：0-自理、1-半自理、2-失能、3-特护
+   - **更新**: `sql/nursing_menu.sql` 中护理等级字典值调整
+   - **影响模块**: 老人档案、入住管理、护理计划
+
+4. **P0-4: 智能床位状态语义冲突修复**
+   - **问题**: 智能床位的 bedStatus 与 bed_status 字典语义冲突（0=在床 vs 0=空闲），导致状态含义混淆
+   - **修复**: 新增 `nursing_bed_monitor_status` 字典，明确床位监测状态：0-在床、1-离床、2-异常、3-空闲
+   - **更新**: `nursingDict.js` 新增 `bed_monitor_status` 映射，智能床位页面使用新字典
+   - **影响模块**: 智能床位
+
+5. **P0-5: 告警级别标签不一致修复**
+   - **问题**: 前端硬编码告警级别为「低/中/高」，数据库字典为「一般/重要/紧急」，标签不统一
+   - **修复**: 统一使用 `alert_level` 字典（一般/重要/紧急），前端移除硬编码标签
+   - **新增**: `nursing_alert_handle_status` 字典管理预警处理状态：0-未处理、1-已处理、2-已忽略
+   - **更新**: 预警数据页面告警级别和处理状态均通过字典获取
+   - **影响模块**: 预警规则、预警数据
+
+6. **P0-6: 护理排班和服务排班状态体系统一修复**
+   - **问题**: 护理排班硬编码状态（1=待执行/2=已执行/3=已取消），服务排班使用 `nursing_serve_status` 字典，两套体系不统一
+   - **修复**: 新增 `nursing_arrange_status` 字典统一护理排班状态：0-待执行、1-进行中、2-已完成、3-已取消
+   - **更新**: 护理排班页面状态标签和样式统一从字典获取，移除硬编码
+   - **影响模块**: 护理排班、临时服务排班
+
+**新增字典类型**:
+| 字典类型 | 字典名称 | 说明 |
+|---------|---------|------|
+| `nursing_plan_status` | 计划状态 | 待执行/进行中/已完成/已暂停 |
+| `nursing_bed_monitor_status` | 床位监测状态 | 在床/离床/异常/空闲 |
+| `nursing_alert_handle_status` | 预警处理状态 | 未处理/已处理/已忽略 |
+| `nursing_arrange_status` | 护理排班状态 | 待执行/进行中/已完成/已取消 |
+
+**修改文件**:
+| 文件 | 变更说明 |
+|------|---------|
+| `src/utils/nursingDict.js` | 新增/修正字典映射关系 |
+| `src/store/modules/nursing.js` | 字典类型列表更新 |
+| `sql/nursing_menu.sql` | 新增字典类型及数据，修正家属关系/护理等级字典值 |
+| `src/views/nursing/plan/index.vue` | 状态列使用字典 |
+| `src/views/nursing/nursingplan/index.vue` | 状态列使用字典 |
+| `src/views/nursing/smartBed/index.vue` | 床位状态使用新字典 |
+| `src/views/nursing/alertData/index.vue` | 告警级别/处理状态使用字典 |
+| `src/views/nursing/alertRule/index.vue` | 告警级别使用字典 |
+| `src/views/nursing/arrange/index.vue` | 排班状态使用字典 |
+
+---
+
+### 8.3 第七阶段（2026-06-30）— 功能补齐与联动
+
+**目标**: 实现设备-床位双向绑定、入住-床位状态联动、预约状态自动流转、健康评估-入住联动、老人详情真实数据、统一排班状态体系、清理冗余代码
+
+**已完成内容**:
+
+1. **设备-床位绑定功能** ✅
+   - **床位管理** (`bed/index.vue`)：新增"绑定设备"按钮和弹窗，支持绑定/更换设备操作
+   - **设备管理** (`device/index.vue`)：新增"绑定床位"和"解绑"按钮，实现设备与床位的双向关联
+   - API: `bindDeviceBed`（绑定）、`unbindDevice`（解绑）
+   - 绑定成功后自动刷新列表数据
+
+2. **入住-床位状态联动** ✅
+   - **入住管理** (`checkIn/index.vue`)：退住操作时同步更新床位状态为空闲
+   - 使用 `Promise.all` 同时执行入住状态更新和床位状态更新
+   - 确保数据一致性：退住成功时床位自动恢复为空闲状态
+
+3. **合同生命周期管理完善** ✅
+   - **合同管理** (`contract/index.vue`)：新增"签署"和"终止"操作按钮
+   - 状态流转：待签署(0) → 已生效(1) → 已终止(3)
+   - 使用 `nursing_contract_status` 字典统一管理合同状态
+
+4. **清理冗余代码** ✅
+   - **菜单SQL清理**：删除 `sql/nursing_menu.sql` 中护理项目计划（nursingprojectplan）相关菜单配置
+   - **快捷入口修复**：修复 `dashboard/constants.js` 中的废弃路径，将 `/appointment/comeVisit` 更新为 `/nursing/reservation`，将 `/enterQuit/enter` 更新为 `/nursing/elder/checkIn`，新增智能床位入口
+
+5. **预约状态自动流转** ✅
+   - **预约管理** (`reservation/index.vue`)：实现前端定时检查机制（每分钟轮询），对超过预约时间30分钟的待报道预约自动标记为"已过期"
+   - 状态流转：待报道(0) → 已完成(1) / 已取消(2) / 已过期(3)
+   - 使用 `setInterval` 定时检查，组件销毁时自动清理定时器
+
+6. **健康评估→入住联动** ✅
+   - **入住管理** (`checkIn/index.vue`)：列表中新增"评估建议"列，显示健康评估的"建议入住"标记（0=建议入住，1=不建议）
+   - **健康评估** (`healthAssessment/index.vue`)：已有"建议入住"字段（`suggestionForAdmission`），评估结果中自动生成建议
+   - 入住办理时可参考健康评估结果，实现评估与入住的业务联动
+
+7. **老人详情页真实数据** ✅
+   - **老人详情** (`elder/details.vue`)：familyList 和 checkInRecordList 对接真实API，从 `getElder` 接口获取嵌套数据
+   - 删除注释中的"模拟数据"标记，确保家属信息列表和入住记录列表从后端接口获取真实数据
+
+8. **统一排班状态体系** ✅
+   - **护理排班** (`arrange/index.vue`)：使用 `nursing_arrange_status` 字典管理状态
+   - **临时服务排班** (`serveArrange/index.vue`)：使用 `nursing_serve_status` 字典管理状态，移除硬编码的 statusTypes/statusLabels
+   - 两套状态体系统一规范，状态值和标签含义保持一致
+
+**修改文件**:
+| 文件 | 变更说明 |
+|------|---------|
+| `src/views/nursing/bed/index.vue` | 新增设备绑定功能 |
+| `src/views/nursing/device/index.vue` | 新增床位绑定和解绑功能 |
+| `src/views/nursing/checkIn/index.vue` | 退住时联动更新床位状态，新增评估建议列 |
+| `src/views/nursing/contract/index.vue` | 新增签署和终止按钮 |
+| `src/views/nursing/reservation/index.vue` | 预约状态自动流转（过期自动标记） |
+| `src/views/nursing/healthAssessment/index.vue` | 已有建议入住字段 |
+| `src/views/nursing/elder/details.vue` | familyList 和 checkInRecordList 对接真实API |
+| `src/views/nursing/arrange/index.vue` | 排班状态使用字典统一管理 |
+| `src/views/nursing/serveArrange/index.vue` | 服务状态使用字典统一管理 |
+| `sql/nursing_menu.sql` | 删除护理项目计划菜单配置 |
+| `src/views/dashboard/constants.js` | 修复快捷入口路径 |
+
+---
+
+## 九、阶段完成记录（续）
+
+### 9.4 第八阶段（P8）— 数据真实性改造
+
+**目标**: 将工作台和数据大屏从模拟数据改造为真实API对接，实现设备实时状态更新和预警联动
+
+**规划任务**:
+
+1. **工作台API对接** ⏳
+   - **TopPanel** (`dashboard/components/TopPanel.vue`)：创建聚合API接口获取统计数据（老人数量、床位使用率、服务任务数、员工数等）
+   - **MiddleChart** (`dashboard/components/MiddleChart.vue`)：对接入退住趋势数据API，替换模拟数据
+   - **RankList** (`dashboard/components/RankList.vue`)：对接服务评分排名数据API
+
+2. **数据大屏API对接** ⏳
+   - **月度入退住趋势**：对接入住/退住统计API
+   - **护理等级分布**：对接护理等级统计API
+   - **楼层入住率**：对接楼层床位统计API
+   - **实时动态流**：对接事件流API
+   - **预警趋势**：对接预警统计API
+   - **服务类型占比**：对接服务类型统计API
+   - **年龄分布**：对接老人年龄统计API
+
+3. **智能床位实时数据** ⏳
+   - **smartBed** (`smartBed/index.vue`)：接入 `getBedRealtimeData` 获取实时生命体征数据（心率、呼吸、体温等）
+   - 接入 `getBedHistoryData` 获取历史数据用于图表展示
+   - 移除模拟数据，使用真实API数据
+
+4. **预警真实数据联动** ⏳
+   - **alertRule** 和 **alertData** 联动：实现预警规则触发预警数据的真实逻辑
+   - 设备数据上报后，根据 alertRule 阈值判断是否触发预警
+   - 自动生成 alertData 预警记录
+
+5. **设备实时状态** ⏳
+   - **device** (`device/index.vue`)：添加在线状态实时更新机制
+   - WebSocket 或轮询方式获取设备最新状态
+   - 显示设备在线/离线状态
+
+**规划工作量**: 约 11 个工作日
+
+---
+
+### 9.5 第九阶段（P9）— 架构优化
+
+**目标**: 解决结构性问题，提升可维护性，完善代码规范
+
+**规划任务**:
+
+1. **菜单结构重组** ⏳
+   - 合并"告警管理"和"智能监测"下的预警模块，避免功能重复
+   - 重命名"护理服务"和"服务管理"，明确模块职责边界
+   - 更新 `sql/nursing_menu.sql` 菜单配置
+
+2. **字典系统统一** ⏳
+   - 全量扫描所有页面，将硬编码状态/类型替换为字典调用
+   - 建立字典使用规范文档
+   - 确保所有状态值通过 `nursingDict.js` 统一管理
+
+3. **isEmergency 类型修复** ⏳
+   - **Family.vue** 和 **details.vue**：统一使用数字 0/1
+   - 避免布尔值与数字混用导致的数据保存/回显问题
+
+4. **图片上传改造** ⏳
+   - **ExecuteDialog.vue** (`arrange/components/`)：对接真实文件上传API
+   - 支持图片预览和删除功能
+   - 替换 base64 本地存储为服务器存储
+
+5. **服务管理与护理服务统一** ⏳
+   - 明确"护理服务"和"服务管理"两个模块的职责边界
+   - 考虑合并或重命名，避免用户困惑
+
+**规划工作量**: 约 7.5 个工作日
+
+---
+
+## 十、附录
+
+### 9.1 参考资源
 - **参考项目路径**：`codeRef/`（项目根目录下）
 - **当前项目路径**：`ElderlyCare/`
 - **参考核心模块**：
@@ -598,13 +802,13 @@ checkIn/
   - 预约管理：`codeRef/src/views/nursing/reservation/`
   - 老人管理：`codeRef/src/views/nursing/oldPeople/`
 
-### 8.2 技术文档
+### 9.2 技术文档
 - [Vue 3 官方文档](https://vuejs.org/)
 - [Element Plus 组件库](https://element-plus.org/)
 - [ECharts 官方文档](https://echarts.apache.org/)
 - [Pinia 状态管理](https://pinia.vuejs.org/)
 
-### 8.3 术语表
+### 9.3 术语表
 | 术语 | 说明 |
 |------|------|
 | 老人/长者 | 养老院服务对象 |
@@ -619,6 +823,6 @@ checkIn/
 ---
 
 **编制日期**：2026-06-26
-**最后更新**：2026-06-29
-**版本**：v7.0（M5 系统优化已完成，所有阶段全部完成）
-**状态**：五大阶段全部完成 🎉
+**最后更新**：2026-06-30
+**版本**：v9.0（M7 功能补齐与联动已完成）
+**状态**：七大阶段已完成，M8/M9 待规划

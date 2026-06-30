@@ -114,6 +114,7 @@ import { listServeArrange, getServeArrange, delServeArrange, addServeArrange, up
 import { listElderPageQuery } from '@/api/nursing/elder'
 import { listProject } from '@/api/nursing/project'
 import Pagination from '@/components/Pagination'
+import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
 
 const loading = ref(false)
 const open = ref(false)
@@ -126,21 +127,7 @@ const formRef = ref(null)
 const oldPeopleOptions = ref([])
 const projectOptions = ref([])
 
-const statusTypes = {
-  '0': 'warning',
-  '1': 'primary',
-  '2': 'success',
-  '3': 'info',
-  '4': 'danger'
-}
-
-const statusLabels = {
-  '0': '待执行',
-  '1': '进行中',
-  '2': '已完成',
-  '3': '已取消',
-  '4': '已暂停'
-}
+const nursingDict = useNursingDict('serve_status')
 
 const data = reactive({
   queryParams: {
@@ -176,11 +163,11 @@ const data = reactive({
 const { queryParams, form, rules } = toRefs(data)
 
 function getStatusType(status) {
-  return statusTypes[status] || 'info'
+  return getDictTagType('serve_status', status)
 }
 
 function getStatusLabel(status) {
-  return statusLabels[status] || '未知'
+  return getDictLabel('serve_status', status)
 }
 
 function getList() {

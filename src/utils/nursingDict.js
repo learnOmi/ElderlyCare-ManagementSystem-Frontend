@@ -12,15 +12,18 @@ const dictTypeMap = {
   reservation_status: 'nursing_reservation_status',
   reservation_type: 'nursing_reservation_type',
   bed_status: 'nursing_bed_status',
+  bed_monitor_status: 'nursing_bed_monitor_status',  // 新增：老人在床状态
   room_status: 'nursing_room_status',
   room_type: 'nursing_room_type',
-  plan_status: 'sys_normal_disable',
+  plan_status: 'nursing_plan_status',  // 修复：使用业务状态字典，而非启用/禁用
   yes_no: 'sys_yes_no',
   execute_cycle: 'nursing_execute_cycle',
   alert_level: 'nursing_alert_level',
+  alert_handle_status: 'nursing_alert_handle_status',  // 新增：预警处理状态
   contract_status: 'nursing_contract_status',
   serve_type: 'nursing_serve_type',
-  serve_status: 'nursing_serve_status'
+  serve_status: 'nursing_serve_status',
+  arrange_status: 'nursing_arrange_status'  // 新增：护理排班状态
 }
 
 export function useNursingDict(...args) {

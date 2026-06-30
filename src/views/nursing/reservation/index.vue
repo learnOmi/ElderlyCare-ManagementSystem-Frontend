@@ -216,7 +216,7 @@
 </template>
 
 <script setup name="Reservation">
-import { ref, reactive, toRefs, computed, getCurrentInstance } from 'vue'
+import { ref, reactive, toRefs, computed, getCurrentInstance, onMounted, onUnmounted } from 'vue'
 import {
   listReservation,
   getReservation,
@@ -238,6 +238,7 @@ const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
 const title = ref('')
+let expireTimer = null
 
 // ---------- 数据对象 ----------
 const data = reactive({
@@ -437,6 +438,48 @@ function cancel() {
   resetForm()
 }
 
+/** 检查并更新过期预约 */
+function checkExpiredReservations() {
+  const now = new Date().getTime()
+  const expiredIds = []
+  reservationList.value.forEach(item => {
+    if (item.status === 0 && item.time) {
+      const reserveTime = new Date(item.time).getTime()
+      if (now > reserveTime + 30 * 60 * 1000) {
+        expiredIds.push(item.id)
+      }
+    }
+  })
+  if (expiredIds.length > 0) {
+    updateReservation({ ids: expiredIds, status: 3 }).then(() => {
+      getList()
+      proxy.$modal.msgSuccess(`自动标记 ${expiredIds.length} 条预约为已过期`)
+    }).catch(() => {})
+  }
+}
+
+/** 启动定时检查 */
+function startExpireTimer() {
+  expireTimer = setInterval(() => {
+    checkExpiredReservations()
+  }, 60 * 1000)
+}
+
+/** 停止定时检查 */
+function stopExpireTimer() {
+  if (expireTimer) {
+    clearInterval(expireTimer)
+    expireTimer = null
+  }
+}
+
 // ---------- 初始化 ----------
-getList()
+onMounted(() => {
+  getList()
+  startExpireTimer()
+})
+
+onUnmounted(() => {
+  stopExpireTimer()
+})
 </script>

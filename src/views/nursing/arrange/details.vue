@@ -61,18 +61,32 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getNursingTask } from '@/api/nursing/arrange'
+import { useNursingDict } from '@/utils/nursingDict'
+
+// 使用字典获取护理排班状态
+const { arrange_status } = useNursingDict('arrange_status')
 
 const route = useRoute()
 const router = useRouter()
 const detail = ref({})
 
 const getStatusText = (status) => {
+  // 优先使用字典
+  if (arrange_status.value && arrange_status.value.length > 0) {
+    const item = arrange_status.value.find(opt => String(opt.value) === String(status))
+    return item ? item.label : '未知'
+  }
   const map = { 1: '待执行', 2: '已执行', 3: '已取消' }
   return map[status] || '未知'
 }
 
 const getStatusType = (status) => {
-  const map = { 1: 'warning', 2: 'success', 3: 'danger' }
+  // 优先使用字典
+  if (arrange_status.value && arrange_status.value.length > 0) {
+    const item = arrange_status.value.find(opt => String(opt.value) === String(status))
+    return item ? (item.elTagType || 'info') : 'info'
+  }
+  const map = { 1: 'warning', 2: 'success', 3: 'info' }
   return map[status] || 'info'
 }
 

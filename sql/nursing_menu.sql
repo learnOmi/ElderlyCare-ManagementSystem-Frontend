@@ -118,16 +118,6 @@ VALUES ('等级查询', @menuLevel, 1, '', '', 'F', '0', '0', 'nursing:level:que
 ('等级修改', @menuLevel, 3, '', '', 'F', '0', '0', 'nursing:level:edit', '#', 'admin', NOW(), '', NULL, ''),
 ('等级删除', @menuLevel, 4, '', '', 'F', '0', '0', 'nursing:level:remove', '#', 'admin', NOW(), '', NULL, '');
 
--- 护理项目计划（关联表）
-INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-VALUES ('项目计划', @parentId_serve, 4, 'nursingprojectplan', 'nursing/nursingprojectplan/index', 'C', '0', '0', 'nursing:nursingprojectplan:list', 'list', 'admin', NOW(), '', NULL, '护理项目计划菜单');
-SET @menuNursingProjectPlan = (SELECT menu_id FROM sys_menu WHERE menu_name = '项目计划' AND parent_id = @parentId_serve);
-INSERT IGNORE INTO `sys_menu` (`menu_name`, `parent_id`, `order_num`, `path`, `component`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
-VALUES ('项目计划查询', @menuNursingProjectPlan, 1, '', '', 'F', '0', '0', 'nursing:nursingprojectplan:query', '#', 'admin', NOW(), '', NULL, ''),
-('项目计划新增', @menuNursingProjectPlan, 2, '', '', 'F', '0', '0', 'nursing:nursingprojectplan:add', '#', 'admin', NOW(), '', NULL, ''),
-('项目计划修改', @menuNursingProjectPlan, 3, '', '', 'F', '0', '0', 'nursing:nursingprojectplan:edit', '#', 'admin', NOW(), '', NULL, ''),
-('项目计划删除', @menuNursingProjectPlan, 4, '', '', 'F', '0', '0', 'nursing:nursingprojectplan:remove', '#', 'admin', NOW(), '', NULL, '');
-
 -- =============================================================
 -- 五、二级菜单：老人管理
 -- =============================================================
@@ -350,6 +340,16 @@ VALUES (1, '空闲', '0', 'nursing_bed_status', '', 'success', 'Y', '0', 'admin'
 (3, '维修中', '2', 'nursing_bed_status', '', 'warning', 'N', '0', 'admin', NOW(), ''),
 (4, '预订', '3', 'nursing_bed_status', '', 'info', 'N', '0', 'admin', NOW(), '');
 
+-- 老人在床状态字典（新增，用于智能床位监测）
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('在床状态', 'nursing_bed_monitor_status', '0', 'admin', NOW(), '老人在床状态监测列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '在床', '0', 'nursing_bed_monitor_status', '', 'success', 'Y', '0', 'admin', NOW(), ''),
+(2, '离床', '1', 'nursing_bed_monitor_status', '', 'warning', 'N', '0', 'admin', NOW(), ''),
+(3, '异常', '2', 'nursing_bed_monitor_status', '', 'danger', 'N', '0', 'admin', NOW(), ''),
+(4, '空闲', '3', 'nursing_bed_monitor_status', '', 'info', 'N', '0', 'admin', NOW(), '');
+
 -- 入住状态字典
 INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
 VALUES ('入住状态', 'nursing_check_in_status', '0', 'admin', NOW(), '入住状态列表');
@@ -396,6 +396,15 @@ VALUES (1, '一般', '0', 'nursing_alert_level', '', 'info', 'Y', '0', 'admin', 
 (2, '重要', '1', 'nursing_alert_level', '', 'warning', 'N', '0', 'admin', NOW(), ''),
 (3, '紧急', '2', 'nursing_alert_level', '', 'danger', 'N', '0', 'admin', NOW(), '');
 
+-- 预警处理状态字典（新增）
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('预警处理状态', 'nursing_alert_handle_status', '0', 'admin', NOW(), '预警处理状态列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '未处理', '0', 'nursing_alert_handle_status', '', 'danger', 'Y', '0', 'admin', NOW(), ''),
+(2, '已处理', '1', 'nursing_alert_handle_status', '', 'success', 'N', '0', 'admin', NOW(), ''),
+(3, '已忽略', '2', 'nursing_alert_handle_status', '', 'info', 'N', '0', 'admin', NOW(), '');
+
 -- 执行周期字典
 INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
 VALUES ('执行周期', 'nursing_execute_cycle', '0', 'admin', NOW(), '护理执行周期');
@@ -417,26 +426,36 @@ VALUES (1, '健康', '0', 'nursing_health_status', '', 'success', 'Y', '0', 'adm
 (3, '较差', '2', 'nursing_health_status', '', 'warning', 'N', '0', 'admin', NOW(), ''),
 (4, '重病', '3', 'nursing_health_status', '', 'danger', 'N', '0', 'admin', NOW(), '');
 
--- 护理等级字典
+-- 护理等级字典（值从0开始，与前端保持一致）
 INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
 VALUES ('护理等级', 'nursing_level', '0', 'admin', NOW(), '护理等级列表');
 
 INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
-VALUES (1, '自理', '1', 'nursing_level', '', 'success', 'Y', '0', 'admin', NOW(), ''),
-(2, '半自理', '2', 'nursing_level', '', 'primary', 'N', '0', 'admin', NOW(), ''),
-(3, '全护理', '3', 'nursing_level', '', 'warning', 'N', '0', 'admin', NOW(), ''),
-(4, '特护', '4', 'nursing_level', '', 'danger', 'N', '0', 'admin', NOW(), '');
+VALUES (1, '自理', '0', 'nursing_level', '', 'success', 'Y', '0', 'admin', NOW(), ''),
+(2, '半自理', '1', 'nursing_level', '', 'primary', 'N', '0', 'admin', NOW(), ''),
+(3, '全护理', '2', 'nursing_level', '', 'warning', 'N', '0', 'admin', NOW(), ''),
+(4, '特护', '3', 'nursing_level', '', 'danger', 'N', '0', 'admin', NOW(), '');
 
--- 家属关系字典
+-- 计划状态字典（新增，用于护理计划、服务计划等业务状态）
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('计划状态', 'nursing_plan_status', '0', 'admin', NOW(), '计划状态列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '待执行', '0', 'nursing_plan_status', '', 'warning', 'Y', '0', 'admin', NOW(), ''),
+(2, '进行中', '1', 'nursing_plan_status', '', 'primary', 'N', '0', 'admin', NOW(), ''),
+(3, '已完成', '2', 'nursing_plan_status', '', 'success', 'N', '0', 'admin', NOW(), ''),
+(4, '已暂停', '3', 'nursing_plan_status', '', 'danger', 'N', '0', 'admin', NOW(), '');
+
+-- 家属关系字典（值改为数字，与前端保持一致）
 INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
 VALUES ('家属关系', 'nursing_family_relation', '0', 'admin', NOW(), '家属关系列表');
 
 INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
-VALUES (1, '子女', '子女', 'nursing_family_relation', '', '', 'Y', '0', 'admin', NOW(), ''),
-(2, '配偶', '配偶', 'nursing_family_relation', '', '', 'N', '0', 'admin', NOW(), ''),
-(3, '父母', '父母', 'nursing_family_relation', '', '', 'N', '0', 'admin', NOW(), ''),
-(4, '兄弟姐妹', '兄弟姐妹', 'nursing_family_relation', '', '', 'N', '0', 'admin', NOW(), ''),
-(5, '其他', '其他', 'nursing_family_relation', '', 'info', 'N', '0', 'admin', NOW(), '');
+VALUES (1, '子女', '0', 'nursing_family_relation', '', '', 'Y', '0', 'admin', NOW(), ''),
+(2, '配偶', '1', 'nursing_family_relation', '', '', 'N', '0', 'admin', NOW(), ''),
+(3, '父母', '2', 'nursing_family_relation', '', '', 'N', '0', 'admin', NOW(), ''),
+(4, '兄弟姐妹', '3', 'nursing_family_relation', '', '', 'N', '0', 'admin', NOW(), ''),
+(5, '其他', '4', 'nursing_family_relation', '', 'info', 'N', '0', 'admin', NOW(), '');
 
 -- 房间状态字典
 INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
@@ -490,6 +509,15 @@ VALUES (1, '待执行', '0', 'nursing_serve_status', '', 'warning', 'Y', '0', 'a
 (3, '已完成', '2', 'nursing_serve_status', '', 'success', 'N', '0', 'admin', NOW(), ''),
 (4, '已取消', '3', 'nursing_serve_status', '', 'info', 'N', '0', 'admin', NOW(), ''),
 (5, '已暂停', '4', 'nursing_serve_status', '', 'danger', 'N', '0', 'admin', NOW(), '');
+
+-- 护理排班状态字典（新增，用于护理排班模块）
+INSERT IGNORE INTO `sys_dict_type` (`dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `remark`)
+VALUES ('护理排班状态', 'nursing_arrange_status', '0', 'admin', NOW(), '护理排班状态列表');
+
+INSERT IGNORE INTO `sys_dict_data` (`dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, '待执行', '1', 'nursing_arrange_status', '', 'warning', 'Y', '0', 'admin', NOW(), ''),
+(2, '已执行', '2', 'nursing_arrange_status', '', 'success', 'N', '0', 'admin', NOW(), ''),
+(3, '已取消', '3', 'nursing_arrange_status', '', 'info', 'N', '0', 'admin', NOW(), '');
 
 -- =============================================================
 -- 十一、更新二级目录的component字段（修复INSERT IGNORE无法覆盖已有记录的问题）

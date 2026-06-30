@@ -87,13 +87,18 @@
         </template>
       </el-table-column>
       <el-table-column label="入住老人" align="center" prop="elderName" show-overflow-tooltip width="120" />
+      <el-table-column label="绑定设备" align="center" prop="deviceName" show-overflow-tooltip width="150">
+        <template #default="scope">
+          <span>{{ scope.row.deviceName || '-' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="排序" align="center" prop="sort" width="80" />
       <el-table-column label="创建时间" align="center" prop="createTime" width="180">
         <template #default="scope">
           <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d}') }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="200">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="250">
         <template #default="scope">
           <el-button
             link
@@ -111,6 +116,13 @@
             :disabled="scope.row.bedStatus !== 0"
             v-hasPermi="['nursing:bed:remove']"
           >删除</el-button>
+          <el-button
+            link
+            type="success"
+            icon="Link"
+            @click="handleBindDevice(scope.row)"
+            v-hasPermi="['nursing:bed:edit']"
+          >{{ scope.row.deviceName ? '更换设备' : '绑定设备' }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -151,6 +163,31 @@
         </div>
       </template>
     </el-dialog>
+
+    <!-- 绑定设备对话框 -->
+    <el-dialog :title="bindTitle" v-model="bindOpen" width="500px" append-to-body>
+      <el-form ref="bindRef" :model="bindForm" label-width="100px">
+        <el-form-item label="床位号" disabled>
+          <el-input :value="bindForm.bedNumber" disabled />
+        </el-form-item>
+        <el-form-item label="选择设备" prop="deviceId">
+          <el-select v-model="bindForm.deviceId" placeholder="请选择设备" style="width: 100%" filterable>
+            <el-option
+              v-for="item in deviceOptions"
+              :key="item.id"
+              :label="item.deviceName + ' (' + item.deviceNo + ')'"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="cancelBind">取 消</el-button>
+          <el-button type="primary" @click="submitBind">确 定</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -165,6 +202,7 @@ import {
 } from '@/api/nursing/bed'
 import { listRoom } from '@/api/nursing/room'
 import { listRoomType } from '@/api/nursing/roomType'
+import { listDevice, bindDeviceBed } from '@/api/nursing/device'
 
 const { proxy } = getCurrentInstance()
 
@@ -172,7 +210,9 @@ const { proxy } = getCurrentInstance()
 const bedList = ref([])
 const roomList = ref([])
 const roomTypeList = ref([])
+const deviceOptions = ref([])
 const open = ref(false)
+const bindOpen = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
 const ids = ref([])
@@ -180,9 +220,15 @@ const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
 const title = ref('')
+const bindTitle = ref('')
 
 const data = reactive({
   form: {},
+  bindForm: {
+    bedId: null,
+    bedNumber: null,
+    deviceId: null
+  },
   queryParams: {
     pageNum: 1,
     pageSize: 10,
@@ -200,7 +246,7 @@ const data = reactive({
   }
 })
 
-const { queryParams, form, rules } = toRefs(data)
+const { queryParams, form, rules, bindForm } = toRefs(data)
 
 // ---------- 辅助方法 ----------
 const getRoomInfo = (roomId) => {
@@ -236,6 +282,12 @@ function getAllRooms() {
 function getAllRoomTypes() {
   listRoomType().then(response => {
     roomTypeList.value = response.rows || response.data || []
+  })
+}
+
+function getAllDevices() {
+  listDevice({ pageSize: 500 }).then(response => {
+    deviceOptions.value = response.rows || response.data || []
   })
 }
 
@@ -327,6 +379,46 @@ function handleDelete(row) {
     getList()
     proxy.$modal.msgSuccess('删除成功')
   }).catch(() => {})
+}
+
+/** 绑定设备 */
+function handleBindDevice(row) {
+  getAllDevices()
+  bindForm.value = {
+    bedId: row.id,
+    bedNumber: row.bedNumber,
+    deviceId: row.deviceId || null
+  }
+  bindTitle.value = row.deviceName ? '更换设备' : '绑定设备'
+  bindOpen.value = true
+}
+
+/** 取消绑定 */
+function cancelBind() {
+  bindOpen.value = false
+  bindForm.value = {
+    bedId: null,
+    bedNumber: null,
+    deviceId: null
+  }
+}
+
+/** 提交绑定 */
+function submitBind() {
+  if (!bindForm.value.deviceId) {
+    proxy.$modal.msgWarning('请选择要绑定的设备')
+    return
+  }
+  bindDeviceBed({
+    deviceId: bindForm.value.deviceId,
+    bedId: bindForm.value.bedId
+  }).then(() => {
+    proxy.$modal.msgSuccess('绑定成功')
+    bindOpen.value = false
+    getList()
+  }).catch(() => {
+    proxy.$modal.msgError('绑定失败')
+  })
 }
 
 // ---------- 初始化 ----------

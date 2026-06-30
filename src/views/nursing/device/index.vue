@@ -77,11 +77,25 @@
         </template>
       </el-table-column>
       <el-table-column label="创建时间" prop="createTime" width="180" />
-      <el-table-column label="操作" width="200" align="center">
+      <el-table-column label="操作" width="250" align="center">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleView(scope.row)">详情</el-button>
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)">修改</el-button>
           <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)">删除</el-button>
+          <el-button
+            v-if="scope.row.bindStatus === '0'"
+            link
+            type="success"
+            icon="Link"
+            @click="handleBindBed(scope.row)"
+          >绑定床位</el-button>
+          <el-button
+            v-else
+            link
+            type="warning"
+            icon="Link"
+            @click="handleUnbind(scope.row)"
+          >解绑</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -150,23 +164,50 @@
         <el-button type="primary" @click="submitForm">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 绑定床位弹窗 -->
+    <el-dialog title="绑定床位" v-model="bindVisible" width="500px" append-to-body>
+      <el-form ref="bindRef" :model="bindForm" label-width="100px">
+        <el-form-item label="设备名称" disabled>
+          <el-input :value="bindForm.deviceName" disabled />
+        </el-form-item>
+        <el-form-item label="选择床位" prop="bedId">
+          <el-select v-model="bindForm.bedId" placeholder="请选择床位" style="width: 100%" filterable>
+            <el-option
+              v-for="item in bedOptions"
+              :key="item.id"
+              :label="item.bedNumber + ' (' + item.roomName + ')'"
+              :value="item.id"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="bindVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitBind">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="Device">
 import { ref, reactive, toRefs, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listDevice, getDevice, delDevice, addDevice, updateDevice } from '@/api/nursing/device'
+import { listDevice, getDevice, delDevice, addDevice, updateDevice, bindDeviceBed, unbindDevice } from '@/api/nursing/device'
+import { listBed } from '@/api/nursing/bed'
 
 const loading = ref(false)
 const open = ref(false)
 const viewVisible = ref(false)
+const bindVisible = ref(false)
 const title = ref('')
 const ids = ref([])
 const listData = ref([])
+const bedOptions = ref([])
 const total = ref(0)
 const queryRef = ref(null)
 const formRef = ref(null)
+const bindRef = ref(null)
 const viewData = ref({})
 
 const deviceTypeLabels = {
@@ -208,6 +249,11 @@ const data = reactive({
     deviceType: null,
     description: null
   },
+  bindForm: {
+    deviceId: null,
+    deviceName: null,
+    bedId: null
+  },
   rules: {
     deviceName: [
       { required: true, message: '设备名称不能为空', trigger: 'blur' }
@@ -221,7 +267,7 @@ const data = reactive({
   }
 })
 
-const { queryParams, form, rules } = toRefs(data)
+const { queryParams, form, rules, bindForm } = toRefs(data)
 
 function getList() {
   loading.value = true
@@ -320,6 +366,52 @@ function submitForm() {
 
 function handleSelectionChange(selection) {
   ids.value = selection.map(item => item.id)
+}
+
+function handleBindBed(row) {
+  listBed({ pageSize: 500 }).then(response => {
+    bedOptions.value = (response.rows || []).map(bed => ({
+      id: bed.id,
+      bedNumber: bed.bedNumber,
+      roomName: bed.roomName || ''
+    }))
+  })
+  bindForm.value = {
+    deviceId: row.id,
+    deviceName: row.deviceName,
+    bedId: null
+  }
+  bindVisible.value = true
+}
+
+function submitBind() {
+  if (!bindForm.value.bedId) {
+    ElMessage.warning('请选择要绑定的床位')
+    return
+  }
+  bindDeviceBed({
+    deviceId: bindForm.value.deviceId,
+    bedId: bindForm.value.bedId
+  }).then(() => {
+    ElMessage.success('绑定成功')
+    bindVisible.value = false
+    getList()
+  }).catch(() => {
+    ElMessage.error('绑定失败')
+  })
+}
+
+function handleUnbind(row) {
+  ElMessageBox.confirm('确定要解绑设备 "' + row.deviceName + '" 吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    unbindDevice(row.id).then(() => {
+      ElMessage.success('解绑成功')
+      getList()
+    })
+  })
 }
 
 onMounted(() => {

@@ -72,8 +72,9 @@ import {
 import { PieChart, BarChart } from 'echarts/charts'
 import { CanvasRenderer } from 'echarts/renderers'
 import { ArrowRight } from '@element-plus/icons-vue'
-import { ELDER_RANK_DATA, ELDER_AGE_DATA, BACKLOG_DATA, BACKLOG_TYPE_MAP } from '../constants'
+import { BACKLOG_TYPE_MAP } from '../constants'
 import { getElderRankChartOption, getElderAgeChartOption } from '../chartUtils'
+import { getElderRankDistribution, getElderAgeDistribution, getBacklogList } from '@/api/nursing/dashboard'
 
 // 注册 ECharts 组件
 echarts.use([
@@ -88,7 +89,9 @@ let rankChart = null
 let ageChart = null
 
 // 数据
-const backlogData = ref(BACKLOG_DATA)
+const backlogData = ref([])
+const elderRankData = ref([])
+const elderAgeData = ref({ man: [], woman: [] })
 
 // 当前日期
 const currentDate = computed(() => {
@@ -112,18 +115,41 @@ function handleResize() {
   ageChart && ageChart.resize()
 }
 
+// 加载数据
+function loadData() {
+  Promise.all([
+    getElderRankDistribution(),
+    getElderAgeDistribution(),
+    getBacklogList()
+  ]).then(([rankRes, ageRes, backlogRes]) => {
+    elderRankData.value = rankRes.data || [{ value: 0, name: '暂无数据' }]
+    elderAgeData.value = ageRes.data || { man: [0, 0, 0, 0, 0], woman: [0, 0, 0, 0, 0] }
+    backlogData.value = backlogRes.data || []
+
+    nextTick(() => {
+      if (rankChart) {
+        rankChart.setOption(getElderRankChartOption(elderRankData.value), true)
+      }
+      if (ageChart) {
+        ageChart.setOption(getElderAgeChartOption(elderAgeData.value), true)
+      }
+    })
+  }).catch(() => {
+    elderRankData.value = [{ value: 0, name: '暂无数据' }]
+    elderAgeData.value = { man: [0, 0, 0, 0, 0], woman: [0, 0, 0, 0, 0] }
+    backlogData.value = []
+  })
+}
+
 onMounted(() => {
   nextTick(() => {
-    // 初始化等级分布饼图
     if (rankChartRef.value) {
       rankChart = echarts.init(rankChartRef.value)
-      rankChart.setOption(getElderRankChartOption(ELDER_RANK_DATA))
     }
-    // 初始化年龄分布柱状图
     if (ageChartRef.value) {
       ageChart = echarts.init(ageChartRef.value)
-      ageChart.setOption(getElderAgeChartOption(ELDER_AGE_DATA))
     }
+    loadData()
   })
   window.addEventListener('resize', handleResize)
 })

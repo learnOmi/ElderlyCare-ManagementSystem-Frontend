@@ -225,8 +225,12 @@ import {
   updateReservation
 } from '@/api/nursing/reservation'
 import { maskPhone } from '@/utils/validate'
+import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
+
+// 使用字典获取预约状态和类型
+const { reservation_status, reservation_type } = useNursingDict('reservation_status', 'reservation_type')
 
 // ---------- 状态定义 ----------
 const reservationList = ref([])
@@ -288,24 +292,12 @@ function getList() {
 
 /** 状态文字映射 */
 function getStatusText(status) {
-  const statusMap = {
-    0: '待报道',
-    1: '已完成',
-    2: '已取消',
-    3: '已过期'
-  }
-  return statusMap[status] || '未知'
+  return getDictLabel(reservation_status.value, status)
 }
 
 /** 状态标签颜色映射 */
 function getStatusTagType(status) {
-  const typeMap = {
-    0: 'warning',
-    1: 'success',
-    2: 'info',
-    3: 'danger'
-  }
-  return typeMap[status] || 'info'
+  return getDictTagType(reservation_status.value, status)
 }
 
 /** 多选框选中数据 */

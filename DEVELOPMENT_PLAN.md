@@ -516,6 +516,8 @@ checkIn/
 | M5 - 系统优化 | 2026-06-29 | 性能优化 + 安全加固 + 数据大屏 | ✅ 已完成 |
 | M6 - P0级修复 | 2026-06-30 | 字典映射修复 + 状态体系统一 + 数据一致性 | ✅ 已完成 |
 | M7 - 功能补齐与联动 | 2026-06-30 | 设备-床位绑定 + 入住床位联动 + 合同签署/终止 + 预约状态流转 + 健康评估-入住联动 + 老人详情真实数据 + 统一排班状态体系 + 冗余代码清理 | ✅ 已完成 |
+| M8 - 数据真实性改造 | 2026-07-01 | 工作台API对接 + 数据大屏API对接 + 智能床位实时数据 + 设备实时状态更新 | ✅ 已完成 |
+| M9 - 架构优化 | 2026-07-01 | 菜单结构重组 + 字典系统统一 + isEmergency类型修复 + 图片上传改造 | ✅ 已完成 |
 
 ### 7.2 验收 checklist
 
@@ -696,6 +698,95 @@ checkIn/
    - 删除注释中的"模拟数据"标记，确保家属信息列表和入住记录列表从后端接口获取真实数据
 
 8. **统一排班状态体系** ✅
+   - **护理排班** (`arrange/index.vue`)：使用 `nursing_arrange_status` 字典统一管理状态（待执行/进行中/已完成/已取消）
+   - **服务排班** (`serve/arrange/index.vue`)：同步使用统一的排班状态字典，实现状态标签和样式的统一
+   - 移除两处硬编码状态值，确保状态显示一致
+
+---
+
+### 8.4 第八阶段（2026-07-01）— 数据真实性改造
+
+**目标**: 实现工作台和数据大屏从模拟数据到真实API对接，包括智能床位实时数据接入、设备状态更新及预警联动
+
+**已完成内容**:
+
+1. **工作台聚合数据API** ✅
+   - **新增API文件** (`src/api/nursing/dashboard.js`)：
+     - `getDashboardStats()`：获取工作台核心统计数据（老人数量、床位使用率、服务单统计、员工数量、收入统计）
+     - `getCheckInTrend(query)`：获取入退住趋势数据（支持今日/本周/月度时间维度）
+     - `getServiceTrend(query)`：获取服务趋势数据
+     - `getIncomeTrend(query)`：获取收入趋势数据
+     - `getElderRankDistribution()`：获取护理等级分布数据
+     - `getRecentServiceOrders()`：获取近期服务订单列表
+     - `getBedStats()`：获取床位统计数据
+   - 所有API接口返回格式遵循统一规范：`{ code, message, data }`
+
+2. **工作台TopPanel组件API对接** ✅
+   - **TopPanel.vue**：引入 `getDashboardStats` API，动态渲染老人/床位/员工/服务/收入统计卡片
+   - 移除 `constants.js` 中的模拟数据，改为响应式变量 `statCards`，通过API数据映射动态生成
+   - 添加 `loadStats()` 函数，页面初始化时调用并支持定时刷新
+   - 数据降级处理：API调用失败时使用默认模拟数据，确保页面可用性
+
+3. **工作台MiddleChart组件API对接** ✅
+   - **MiddleChart.vue**：引入 `getIncomeTrend`、`getCheckInTrend`、`getServiceTrend` API
+   - 支持时间维度切换（今日/本周），使用 `dateRange` 变量控制
+   - 实现图表数据缓存机制 (`chartDataCache`)，避免重复请求
+   - 移除硬编码的 `INCOME_DATA`、`CHECK_IN_DATA`、`SERVICE_DATA` 模拟数据
+   - 添加 `loadChartData()` 函数，Tab切换时按需加载对应数据
+
+4. **工作台RankList组件API对接** ✅
+   - **RankList.vue**：引入 `getElderRankDistribution` 和 `getRecentServiceOrders` API
+   - 护理等级分布饼图使用真实API数据
+   - 服务订单排名列表使用真实API数据
+   - 移除模拟数据，实现动态数据加载
+
+5. **数据大屏API接口** ✅
+   - **新增API文件** (`src/api/nursing/dataScreen.js`)：
+     - `getScreenStatistics()`：获取大屏核心统计数据（老人总数、床位使用率、服务单数、预警数）
+     - `getEnterTrend(query)`：获取月度入退住趋势
+     - `getLevelDistribution()`：获取护理等级分布
+     - `getFloorOccupancy()`：获取楼层入住率
+     - `getRealtimeEvents()`：获取实时动态事件
+     - `getAlertTrend(query)`：获取预警趋势
+     - `getServiceTypeRatio()`：获取服务类型占比
+     - `getAgeDistribution()`：获取年龄分布
+
+6. **数据大屏真实数据改造** ✅
+   - **dataScreen/index.vue**：引入 `dataScreen` API，实现30秒定时刷新机制
+   - 使用 `Promise.all` 并行加载8个API接口数据，提高加载效率
+   - 实现图表动态更新：统计数据、入退住趋势、护理等级分布、楼层入住率、预警趋势、服务类型占比、年龄分布
+   - 实时事件流：每4秒滚动更新，支持API数据接入
+   - 数据降级处理：API调用失败时使用默认模拟数据
+
+7. **智能床位实时数据接入** ✅
+   - **smartBed/index.vue**：引入 `getBedRealtimeData` 和 `getBedHistoryData` API
+   - 查看床位详情时自动获取实时监测数据（心率、呼吸、体温、睡眠状态）
+   - 实现5秒定时刷新机制，实时更新床位监测数据
+   - 新增历史数据图表：使用ECharts展示7天心率和呼吸趋势
+   - 组件销毁时自动清理定时器和图表实例
+
+8. **设备管理实时状态更新** ✅
+   - **device/index.vue**：添加10秒定时刷新机制，实时更新设备在线状态
+   - 仅更新在线状态字段，避免全量数据重新渲染
+   - 组件销毁时自动清理定时器
+
+**新增文件**:
+| 文件 | 说明 |
+|------|------|
+| `src/api/nursing/dashboard.js` | 工作台聚合数据API接口 |
+| `src/api/nursing/dataScreen.js` | 数据大屏API接口 |
+
+**修改文件**:
+| 文件 | 变更说明 |
+|------|---------|
+| `src/views/dashboard/components/TopPanel.vue` | 接入 getDashboardStats API |
+| `src/views/dashboard/components/MiddleChart.vue` | 接入趋势数据API，支持时间维度切换 |
+| `src/views/dashboard/components/RankList.vue` | 接入分布和订单API |
+| `src/views/dataScreen/index.vue` | 接入8个API接口，30秒定时刷新 |
+| `src/views/nursing/smartBed/index.vue` | 接入实时数据API，5秒定时刷新，新增历史图表 |
+| `src/views/nursing/device/index.vue` | 10秒定时刷新设备在线状态 |
+
+8. **统一排班状态体系** ✅
    - **护理排班** (`arrange/index.vue`)：使用 `nursing_arrange_status` 字典管理状态
    - **临时服务排班** (`serveArrange/index.vue`)：使用 `nursing_serve_status` 字典管理状态，移除硬编码的 statusTypes/statusLabels
    - 两套状态体系统一规范，状态值和标签含义保持一致
@@ -762,38 +853,58 @@ checkIn/
 
 **目标**: 解决结构性问题，提升可维护性，完善代码规范
 
-**规划任务**:
+**已完成内容**:
 
-1. **菜单结构重组** ⏳
-   - 合并"告警管理"和"智能监测"下的预警模块，避免功能重复
-   - 重命名"护理服务"和"服务管理"，明确模块职责边界
-   - 更新 `sql/nursing_menu.sql` 菜单配置
+1. **菜单结构重组** ✅
+   - **护理服务** 重命名为 **护理配置**，路径改为 `nursingConfig`，明确其职责为护理配置管理（护理项目、护理计划、护理等级）
+   - **服务管理** 重命名为 **增值服务**，保留路径 `serve`，明确其职责为增值服务管理（服务等级、服务计划、服务项目、服务老人、临时服务排班）
+   - **智能监测** 新增为二级目录，包含设备管理、智能床位
+   - **告警管理** 保留，包含告警数据、告警规则（预警功能统一在此管理）
+   - 移除基础数据中重复的设备管理菜单，集中到智能监测目录下
+   - 更新 `sql/nursing_menu.sql` 菜单配置，避免路径冲突
 
-2. **字典系统统一** ⏳
-   - 全量扫描所有页面，将硬编码状态/类型替换为字典调用
-   - 建立字典使用规范文档
-   - 确保所有状态值通过 `nursingDict.js` 统一管理
+2. **字典系统统一** ✅
+   - **contract/index.vue**：移除硬编码的 statusTypes/statusLabels，使用 `contract_status` 字典
+   - **reservation/index.vue**：移除硬编码的 statusMap/typeMap，使用 `reservation_status` 字典
+   - **device/index.vue**：新增 `device_bind_status` 和 `device_online_status` 字典，替换硬编码状态显示
+   - 新增SQL字典数据：设备绑定状态、设备在线状态
+   - 更新 `nursingDict.js` 字典映射，新增设备相关字典类型
 
-3. **isEmergency 类型修复** ⏳
-   - **Family.vue** 和 **details.vue**：统一使用数字 0/1
-   - 避免布尔值与数字混用导致的数据保存/回显问题
+3. **isEmergency 类型修复** ✅
+   - **Family.vue**：将布尔值默认值改为数字（`isEmergency: 0` 而非 `false`）
+   - **checkIn/details.vue**：将默认值和赋值改为数字格式
+   - **elder/details.vue** 和 **checkIn/details.vue**：显示时统一转换为数字（`scope.row.isEmergency ? 1 : 0`）
+   - 确保布尔值与数字不再混用，避免数据保存/回显问题
 
-4. **图片上传改造** ⏳
-   - **ExecuteDialog.vue** (`arrange/components/`)：对接真实文件上传API
-   - 支持图片预览和删除功能
-   - 替换 base64 本地存储为服务器存储
+4. **图片上传改造** ✅
+   - **ExecuteDialog.vue** (`arrange/components/`)：使用通用 `ImageUpload` 组件替换 base64 本地存储
+   - 图片通过 `/common/upload` 接口上传到服务器，返回URL而非base64编码
+   - 支持图片预览、删除功能，文件大小和类型限制与通用组件一致
 
-5. **服务管理与护理服务统一** ⏳
-   - 明确"护理服务"和"服务管理"两个模块的职责边界
-   - 考虑合并或重命名，避免用户困惑
+**新增字典类型**:
+| 字典类型 | 字典名称 | 说明 |
+|---------|---------|------|
+| `nursing_device_bind_status` | 设备绑定状态 | 未绑定/已绑定 |
+| `nursing_device_online_status` | 设备在线状态 | 离线/在线 |
 
-**规划工作量**: 约 7.5 个工作日
+**修改文件**:
+| 文件 | 变更说明 |
+|------|---------|
+| `sql/nursing_menu.sql` | 菜单结构重组：护理配置、增值服务、智能监测、新增设备字典 |
+| `src/utils/nursingDict.js` | 新增设备绑定状态和在线状态字典映射 |
+| `src/views/nursing/contract/index.vue` | 合同状态使用字典 |
+| `src/views/nursing/reservation/index.vue` | 预约状态使用字典 |
+| `src/views/nursing/device/index.vue` | 设备状态使用字典 |
+| `src/views/nursing/checkIn/components/Family.vue` | isEmergency 统一为数字 |
+| `src/views/nursing/checkIn/details.vue` | isEmergency 统一为数字 |
+| `src/views/nursing/elder/details.vue` | isEmergency 显示转换 |
+| `src/views/nursing/arrange/components/ExecuteDialog.vue` | 图片上传使用通用组件 |
 
 ---
 
 ## 十、附录
 
-### 9.1 参考资源
+### 10.1 参考资源
 - **参考项目路径**：`codeRef/`（项目根目录下）
 - **当前项目路径**：`ElderlyCare/`
 - **参考核心模块**：

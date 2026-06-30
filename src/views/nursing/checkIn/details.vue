@@ -130,8 +130,8 @@
           <el-table-column label="家庭住址" prop="familyAddress" align="center" show-overflow-tooltip />
           <el-table-column label="紧急联系人" prop="isEmergency" width="100" align="center">
             <template #default="scope">
-              <el-tag :type="getDictTagType('yes_no', scope.row.isEmergency)" size="small">
-                {{ getDictLabel('yes_no', scope.row.isEmergency) }}
+              <el-tag :type="getDictTagType('yes_no', scope.row.isEmergency ? 1 : 0)" size="small">
+                {{ getDictLabel('yes_no', scope.row.isEmergency ? 1 : 0) }}
               </el-tag>
             </template>
           </el-table-column>
@@ -267,7 +267,7 @@ const data = reactive({
       name: null,
       relation: null,
       phone: null,
-      isEmergency: true
+      isEmergency: 1
     }
   ],
   configurationFormData: {
@@ -422,14 +422,14 @@ function getDetail(id) {
             name: item.familyName,
             relation: item.relation,
             phone: item.familyPhone,
-            isEmergency: item.isEmergency === 1
+            isEmergency: item.isEmergency
           }))
         } else {
           familyList.value = [{
             name: null,
             relation: null,
             phone: null,
-            isEmergency: true
+            isEmergency: 1
           }]
         }
         configurationFormData.value = {

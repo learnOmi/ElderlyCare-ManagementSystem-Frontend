@@ -48,11 +48,9 @@ import { TooltipComponent } from 'echarts/components'
 import { PieChart } from 'echarts/charts'
 import { CanvasRenderer } from 'echarts/renderers'
 import { UserFilled } from '@element-plus/icons-vue'
-import {
-  OLDMAN_NUM, BED_NUM, SERVE_NUM, STAFF_NUM, MONEY_NUM
-} from '../constants'
 import { getPieChartOption } from '../chartUtils'
 import useUserStore from '@/store/modules/user'
+import { getDashboardStats } from '@/api/nursing/dashboard'
 
 // 注册 ECharts 组件
 echarts.use([TooltipComponent, PieChart, CanvasRenderer])
@@ -68,14 +66,51 @@ const userAvatar = computed(() => userStore.avatar || '')
 // 图表实例数组
 const chartInstances = ref([])
 
-// 统计卡片配置
-const statCards = [
-  { data: OLDMAN_NUM, unit: '人', title: '老人数量', colors: ['#FFB056', '#4D8DFF'] },
-  { data: BED_NUM, unit: '个', title: '床位数量', colors: ['#d7f1ed', '#689FFF'] },
-  { data: SERVE_NUM, unit: 'w笔', title: '服务单数量', colors: ['#d7f1ed', '#ADA5EE'] },
-  { data: STAFF_NUM, unit: '人', title: '员工数量', colors: ['#d7f1ed', '#FFB056'] },
-  { data: MONEY_NUM, unit: 'w元', title: '收入金额', colors: ['#d7f1ed', '#FE8585'] }
-]
+// 统计卡片数据（动态）
+const statCards = ref([
+  { data: { total: '0', data: [{ value: 0, name: '外出中' }, { value: 0, name: '在院中' }] }, unit: '人', title: '老人数量', colors: ['#FFB056', '#4D8DFF'] },
+  { data: { total: '0', data: [{ value: 0, name: '空闲中' }, { value: 0, name: '入住中' }] }, unit: '个', title: '床位数量', colors: ['#d7f1ed', '#689FFF'] },
+  { data: { total: 0, data: [{ value: 0, name: '护理计划外' }, { value: 0, name: '护理计划内' }] }, unit: 'w笔', title: '服务单数量', colors: ['#d7f1ed', '#ADA5EE'] },
+  { data: { total: 0, data: [{ value: 0, name: '管理层' }, { value: 0, name: '普通员工' }] }, unit: '人', title: '员工数量', colors: ['#d7f1ed', '#FFB056'] },
+  { data: { total: 0, data: [{ value: 0, name: '服务费用' }, { value: 0, name: '月度费用' }] }, unit: 'w元', title: '收入金额', colors: ['#d7f1ed', '#FE8585'] }
+])
+
+// 获取统计数据
+function loadStats() {
+  getDashboardStats().then(response => {
+    const data = response.data || {}
+    statCards.value = [
+      {
+        data: { total: String(data.elderCount || 0), data: [{ value: data.elderOutCount || 0, name: '外出中' }, { value: data.elderInCount || 0, name: '在院中' }] },
+        unit: '人', title: '老人数量', colors: ['#FFB056', '#4D8DFF']
+      },
+      {
+        data: { total: String(data.bedCount || 0), data: [{ value: data.bedEmptyCount || 0, name: '空闲中' }, { value: data.bedOccupiedCount || 0, name: '入住中' }] },
+        unit: '个', title: '床位数量', colors: ['#d7f1ed', '#689FFF']
+      },
+      {
+        data: { total: (data.serviceCount || 0) / 10000, data: [{ value: (data.serviceExtraCount || 0) / 10000, name: '护理计划外' }, { value: (data.servicePlanCount || 0) / 10000, name: '护理计划内' }] },
+        unit: 'w笔', title: '服务单数量', colors: ['#d7f1ed', '#ADA5EE']
+      },
+      {
+        data: { total: String(data.staffCount || 0), data: [{ value: data.staffManagerCount || 0, name: '管理层' }, { value: data.staffNormalCount || 0, name: '普通员工' }] },
+        unit: '人', title: '员工数量', colors: ['#d7f1ed', '#FFB056']
+      },
+      {
+        data: { total: data.incomeAmount || 0, data: [{ value: data.serviceIncome || 0, name: '服务费用' }, { value: data.monthlyIncome || 0, name: '月度费用' }] },
+        unit: 'w元', title: '收入金额', colors: ['#d7f1ed', '#FE8585']
+      }
+    ]
+    nextTick(() => {
+      chartInstances.value.forEach((chart, index) => {
+        if (chart) {
+          const card = statCards.value[index]
+          chart.setOption(getPieChartOption(card.data, card.unit, card.title, card.colors), true)
+        }
+      })
+    })
+  }).catch(() => {})
+}
 
 // 设置图表 ref
 function setChartRef(el, index) {
@@ -88,7 +123,7 @@ function setChartRef(el, index) {
 
 // 初始化单个图表
 function initChart(dom, index) {
-  const card = statCards[index]
+  const card = statCards.value[index]
   const chart = echarts.init(dom)
   chart.setOption(getPieChartOption(card.data, card.unit, card.title, card.colors))
   chartInstances.value[index] = chart
@@ -103,6 +138,7 @@ function handleResize() {
 
 onMounted(() => {
   window.addEventListener('resize', handleResize)
+  loadStats()
 })
 
 onUnmounted(() => {

@@ -145,15 +145,15 @@ import {
 } from 'echarts/charts'
 import { CanvasRenderer } from 'echarts/renderers'
 import {
-  SCREEN_STATISTICS,
-  ENTER_TREND_DATA,
-  LEVEL_DISTRIBUTION,
-  SERVICE_TYPE_DATA,
-  FLOOR_OCCUPANCY,
-  ALERT_TREND,
-  AGE_DISTRIBUTION,
-  REALTIME_EVENTS
-} from './constants'
+  getScreenStatistics,
+  getEnterTrend,
+  getLevelDistribution,
+  getFloorOccupancy,
+  getAlertTrend,
+  getServiceTypeData,
+  getAgeDistribution,
+  getRealtimeEvents
+} from '@/api/nursing/dataScreen'
 
 echarts.use([
   TooltipComponent, LegendComponent, GridComponent, TitleComponent,
@@ -178,16 +178,84 @@ const currentTime = computed(() => {
 })
 
 // ========== 统计数据 ==========
-const statistics = reactive(
-  Object.values(SCREEN_STATISTICS).map(item => ({
-    ...item,
-    displayValue: 0
-  }))
-)
+const statistics = ref([])
+
+// 默认统计数据（降级）
+const defaultStatistics = [
+  { value: 643, label: '在院老人', icon: 'UserFilled', color: '#409EFF', displayValue: 0 },
+  { value: 812, label: '总床位数', icon: 'OfficeBuilding', color: '#67C23A', displayValue: 0 },
+  { value: 79.2, label: '入住率(%)', icon: 'TrendCharts', color: '#E6A23C', displayValue: 0 },
+  { value: 202, label: '护理人员', icon: 'Avatar', color: '#F56C6C', displayValue: 0 },
+  { value: 10005, label: '本月服务单', icon: 'DocumentChecked', color: '#909399', displayValue: 0 },
+  { value: 12, label: '待处理预警', icon: 'BellFilled', color: '#F56C6C', displayValue: 0 }
+]
+
+// 图表数据
+const enterTrendData = ref(null)
+const levelDistributionData = ref(null)
+const serviceTypeData = ref(null)
+const floorOccupancyData = ref(null)
+const alertTrendData = ref(null)
+const ageDistributionData = ref(null)
+
+// 默认图表数据（降级）
+const defaultEnterTrend = {
+  months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+  enterData: [12, 18, 15, 22, 28, 24, 31, 35, 29, 26, 20, 18],
+  quitData: [5, 8, 6, 10, 7, 9, 12, 8, 11, 6, 4, 7]
+}
+
+const defaultLevelDistribution = [
+  { value: 43, name: '特级护理' },
+  { value: 89, name: '一级护理' },
+  { value: 192, name: '二级护理' },
+  { value: 186, name: '三级护理' },
+  { value: 133, name: '四级护理' }
+]
+
+const defaultServiceTypeData = [
+  { value: 335, name: '生活护理' },
+  { value: 310, name: '医疗护理' },
+  { value: 274, name: '康复护理' },
+  { value: 235, name: '心理护理' },
+  { value: 400, name: '其他服务' }
+]
+
+const defaultFloorOccupancy = [
+  { floor: '1层', total: 20, occupied: 18 },
+  { floor: '2层', total: 25, occupied: 22 },
+  { floor: '3层', total: 30, occupied: 25 },
+  { floor: '4层', total: 28, occupied: 24 },
+  { floor: '5层', total: 35, occupied: 30 }
+]
+
+const defaultAlertTrend = {
+  days: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+  highAlert: [3, 5, 2, 7, 4, 1, 2],
+  mediumAlert: [8, 12, 6, 15, 10, 5, 7],
+  lowAlert: [15, 20, 12, 25, 18, 10, 14]
+}
+
+const defaultAgeDistribution = {
+  ranges: ['60岁以下', '60-70岁', '71-80岁', '81-90岁', '90岁以上'],
+  male: [19, 51, 124, 98, 7],
+  female: [22, 40, 164, 102, 16]
+}
+
+const defaultRealtimeEvents = [
+  { time: '08:30', type: 'check_in', content: '张秀英完成晨间体温检测', level: 'success' },
+  { time: '08:45', type: 'alert', content: '302床位心率异常预警', level: 'danger' },
+  { time: '09:00', type: 'serve', content: '李建国服药护理服务执行中', level: 'primary' },
+  { time: '09:15', type: 'meal', content: '午餐配送已开始', level: 'warning' },
+  { time: '09:30', type: 'rehab', content: '王淑兰康复训练完成', level: 'success' },
+  { time: '10:00', type: 'alert', content: '205床位离床超时提醒', level: 'danger' },
+  { time: '10:15', type: 'serve', content: '赵德山血压监测服务执行中', level: 'primary' },
+  { time: '10:30', type: 'check_in', content: '陈美华健康评估已完成', level: 'success' }
+]
 
 // 数字滚动动画
-function animateNumbers() {
-  statistics.forEach(stat => {
+function animateNumbers(data) {
+  data.forEach(stat => {
     const target = stat.value
     const duration = 1500
     const start = performance.now()
@@ -343,23 +411,104 @@ function initChart(dom, option) {
 }
 
 // ========== 实时动态 ==========
-const liveEvents = ref([...REALTIME_EVENTS])
+const liveEvents = ref([])
 let feedIndex = 0
+let refreshTimer = null
+let eventTimer = null
 
-// ========== 初始化 ==========
-onMounted(() => {
-  nextTick(() => {
-    // 数字动画
-    setTimeout(animateNumbers, 300)
+// 获取趋势数据
+function getTrendData() {
+  return enterTrendData.value || defaultEnterTrend
+}
 
-    // 初始化图表
-    charts.push(initChart(trendChartRef.value, getTrendOption(ENTER_TREND_DATA)))
-    charts.push(initChart(levelChartRef.value, getPieOption(LEVEL_DISTRIBUTION)))
-    charts.push(initChart(serviceChartRef.value, getPieOption(SERVICE_TYPE_DATA)))
-    charts.push(initChart(alertChartRef.value, getTrendOption(ALERT_TREND)))
+// 获取楼层数据
+function getFloorData() {
+  return floorOccupancyData.value || defaultFloorOccupancy
+}
 
-    // 楼层柱状图
-    charts.push(initChart(floorChartRef.value, {
+// 获取预警趋势数据
+function getAlertTrendData() {
+  return alertTrendData.value || defaultAlertTrend
+}
+
+// 获取年龄分布数据
+function getAgeData() {
+  return ageDistributionData.value || defaultAgeDistribution
+}
+
+// 加载所有数据
+function loadAllData() {
+  Promise.all([
+    getScreenStatistics(),
+    getEnterTrend({ dateRange: 'month' }),
+    getLevelDistribution(),
+    getFloorOccupancy(),
+    getAlertTrend({ dateRange: 'week' }),
+    getServiceTypeData(),
+    getAgeDistribution(),
+    getRealtimeEvents()
+  ]).then(([statsRes, trendRes, levelRes, floorRes, alertRes, serviceRes, ageRes, eventsRes]) => {
+    // 统计数据
+    const statsData = statsRes.data || {}
+    statistics.value = [
+      { value: statsData.elderCount || 643, label: '在院老人', icon: 'UserFilled', color: '#409EFF', displayValue: 0 },
+      { value: statsData.bedCount || 812, label: '总床位数', icon: 'OfficeBuilding', color: '#67C23A', displayValue: 0 },
+      { value: statsData.occupancyRate || 79.2, label: '入住率(%)', icon: 'TrendCharts', color: '#E6A23C', displayValue: 0 },
+      { value: statsData.staffCount || 202, label: '护理人员', icon: 'Avatar', color: '#F56C6C', displayValue: 0 },
+      { value: statsData.serveOrders || 10005, label: '本月服务单', icon: 'DocumentChecked', color: '#909399', displayValue: 0 },
+      { value: statsData.alertCount || 12, label: '待处理预警', icon: 'BellFilled', color: '#F56C6C', displayValue: 0 }
+    ]
+
+    // 图表数据
+    enterTrendData.value = trendRes.data || defaultEnterTrend
+    levelDistributionData.value = levelRes.data || defaultLevelDistribution
+    serviceTypeData.value = serviceRes.data || defaultServiceTypeData
+    floorOccupancyData.value = floorRes.data || defaultFloorOccupancy
+    alertTrendData.value = alertRes.data || defaultAlertTrend
+    ageDistributionData.value = ageRes.data || defaultAgeDistribution
+
+    // 实时事件
+    liveEvents.value = eventsRes.data || [...defaultRealtimeEvents]
+
+    setTimeout(() => {
+      animateNumbers(statistics.value)
+      updateCharts()
+    }, 300)
+  }).catch(() => {
+    statistics.value = [...defaultStatistics]
+    liveEvents.value = [...defaultRealtimeEvents]
+    setTimeout(() => {
+      animateNumbers(statistics.value)
+      updateCharts()
+    }, 300)
+  })
+}
+
+// 更新图表
+function updateCharts() {
+  if (trendChartRef.value) {
+    const trendChart = echarts.init(trendChartRef.value)
+    trendChart.setOption(getTrendOption(getTrendData()))
+    charts.push(trendChart)
+  }
+
+  if (levelChartRef.value) {
+    const levelChart = echarts.init(levelChartRef.value)
+    levelChart.setOption(getPieOption(levelDistributionData.value || defaultLevelDistribution))
+    charts.push(levelChart)
+  }
+
+  if (serviceChartRef.value) {
+    const serviceChart = echarts.init(serviceChartRef.value)
+    serviceChart.setOption(getPieOption(serviceTypeData.value || defaultServiceTypeData))
+    charts.push(serviceChart)
+  }
+
+  // 楼层柱状图
+  if (floorChartRef.value) {
+    const floorChart = echarts.init(floorChartRef.value)
+    const floorData = getFloorData()
+    floorChart.setOption({
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'rgba(0, 20, 40, 0.85)',
@@ -380,14 +529,14 @@ onMounted(() => {
       },
       yAxis: {
         type: 'category',
-        data: FLOOR_OCCUPANCY.map(d => d.floor).reverse(),
+        data: floorData.map(d => d.floor).reverse(),
         axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.15)' } },
         axisLabel: { color: 'rgba(255, 255, 255, 0.6)', fontSize: 11 }
       },
       series: [
         {
           name: '已入住', type: 'bar',
-          data: FLOOR_OCCUPANCY.map(d => d.occupied).reverse(),
+          data: floorData.map(d => d.occupied).reverse(),
           itemStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
               { offset: 0, color: GRADIENT_START[1] },
@@ -399,15 +548,20 @@ onMounted(() => {
         },
         {
           name: '空置', type: 'bar',
-          data: FLOOR_OCCUPANCY.map(d => d.total - d.occupied).reverse(),
+          data: floorData.map(d => d.total - d.occupied).reverse(),
           itemStyle: { color: 'rgba(255, 255, 255, 0.08)', borderRadius: [0, 4, 4, 0] },
           barWidth: 14
         }
       ]
-    }))
+    })
+    charts.push(floorChart)
+  }
 
-    // 预警趋势（复用折线配置，改为堆叠面积）
-    charts.push(initChart(alertChartRef.value, {
+  // 预警趋势
+  if (alertChartRef.value) {
+    const alertChart = echarts.init(alertChartRef.value)
+    const alertData = getAlertTrendData()
+    alertChart.setOption({
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'rgba(0, 20, 40, 0.85)',
@@ -422,7 +576,7 @@ onMounted(() => {
       grid: { left: 40, right: 20, top: 30, bottom: 25 },
       xAxis: {
         type: 'category', boundaryGap: false,
-        data: ALERT_TREND.days,
+        data: alertData.days,
         axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.15)' } },
         axisLabel: { color: 'rgba(255, 255, 255, 0.5)', fontSize: 10 },
         axisTick: { show: false }
@@ -435,24 +589,29 @@ onMounted(() => {
       series: [
         {
           name: '高危', type: 'line', stack: 'total', smooth: true, symbol: 'none',
-          lineStyle: { width: 1 }, data: ALERT_TREND.highAlert,
+          lineStyle: { width: 1 }, data: alertData.highAlert,
           areaStyle: { color: GRADIENT_START[3] + '80' }
         },
         {
           name: '中级', type: 'line', stack: 'total', smooth: true, symbol: 'none',
-          lineStyle: { width: 1 }, data: ALERT_TREND.mediumAlert,
+          lineStyle: { width: 1 }, data: alertData.mediumAlert,
           areaStyle: { color: GRADIENT_START[4] + '60' }
         },
         {
           name: '低危', type: 'line', stack: 'total', smooth: true, symbol: 'none',
-          lineStyle: { width: 1 }, data: ALERT_TREND.lowAlert,
+          lineStyle: { width: 1 }, data: alertData.lowAlert,
           areaStyle: { color: GRADIENT_START[0] + '40' }
         }
       ]
-    }))
+    })
+    charts.push(alertChart)
+  }
 
-    // 年龄分布柱状图
-    charts.push(initChart(ageChartRef.value, {
+  // 年龄分布柱状图
+  if (ageChartRef.value) {
+    const ageChart = echarts.init(ageChartRef.value)
+    const ageData = getAgeData()
+    ageChart.setOption({
       tooltip: {
         trigger: 'axis',
         backgroundColor: 'rgba(0, 20, 40, 0.85)',
@@ -466,7 +625,7 @@ onMounted(() => {
       },
       grid: { left: 50, right: 15, top: 30, bottom: 20 },
       xAxis: {
-        type: 'category', data: AGE_DISTRIBUTION.ranges,
+        type: 'category', data: ageData.ranges,
         axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.15)' } },
         axisLabel: { color: 'rgba(255, 255, 255, 0.5)', fontSize: 10 },
         axisTick: { show: false }
@@ -478,7 +637,7 @@ onMounted(() => {
       },
       series: [
         {
-          name: '男', type: 'bar', data: AGE_DISTRIBUTION.male,
+          name: '男', type: 'bar', data: ageData.male,
           itemStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
               { offset: 0, color: GRADIENT_START[0] },
@@ -489,7 +648,7 @@ onMounted(() => {
           barWidth: 16
         },
         {
-          name: '女', type: 'bar', data: AGE_DISTRIBUTION.female,
+          name: '女', type: 'bar', data: ageData.female,
           itemStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
               { offset: 0, color: GRADIENT_START[3] },
@@ -500,17 +659,26 @@ onMounted(() => {
           barWidth: 16
         }
       ]
-    }))
+    })
+    charts.push(ageChart)
+  }
+}
 
-    // 实时动态滚动
-    setInterval(() => {
-      feedIndex = (feedIndex + 1) % REALTIME_EVENTS.length
-      liveEvents.value.unshift({ ...REALTIME_EVENTS[feedIndex] })
+// ========== 初始化 ==========
+onMounted(() => {
+  nextTick(() => {
+    loadAllData()
+
+    eventTimer = setInterval(() => {
+      feedIndex = (feedIndex + 1) % (liveEvents.value.length || defaultRealtimeEvents.length)
+      const events = liveEvents.value.length > 0 ? liveEvents.value : defaultRealtimeEvents
+      liveEvents.value.unshift({ ...events[feedIndex] })
       if (liveEvents.value.length > 8) liveEvents.value.pop()
     }, 4000)
   })
 
-  // 全屏变化监听
+  refreshTimer = setInterval(loadAllData, 30000)
+
   document.addEventListener('fullscreenchange', () => {
     isFullScreen.value = !!document.fullscreenElement
   })
@@ -518,6 +686,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   charts.forEach(c => c && c.dispose())
+  if (refreshTimer) clearInterval(refreshTimer)
+  if (eventTimer) clearInterval(eventTimer)
 })
 </script>
 

@@ -18,19 +18,12 @@
         />
       </el-form-item>
       <el-form-item label="执行图片" prop="taskImage">
-        <el-upload
-          class="image-uploader"
-          action=""
-          :auto-upload="false"
-          :show-file-list="false"
-          :on-change="handleImageChange"
-          accept="image/*"
+        <ImageUpload
+          v-model="formData.taskImage"
           :limit="1"
-        >
-          <img v-if="formData.taskImage" :src="formData.taskImage" class="uploaded-image" />
-          <el-icon v-else class="uploader-icon"><Plus /></el-icon>
-        </el-upload>
-        <span class="upload-tip">支持jpg/png格式，不超过2MB</span>
+          :fileSize="2"
+          :fileType="['jpg', 'jpeg', 'png']"
+        />
       </el-form-item>
       <el-form-item label="执行记录" prop="mark">
         <el-input
@@ -54,6 +47,7 @@
 <script setup name="ExecuteDialog">
 import { ref, reactive, watch, nextTick } from 'vue'
 import dayjs from 'dayjs'
+import ImageUpload from '@/components/ImageUpload'
 
 const props = defineProps({
   visible: { type: Boolean, default: false }
@@ -92,19 +86,6 @@ watch(() => props.visible, (val) => {
   }
 })
 
-function handleImageChange(file) {
-  if (file.size > 2 * 1024 * 1024) {
-    emit('close')
-    // 这里用 proxy 需要在父组件注入，简化处理
-    return
-  }
-  const reader = new FileReader()
-  reader.onload = (e) => {
-    formData.taskImage = e.target.result
-  }
-  reader.readAsDataURL(file.raw)
-}
-
 function handleSubmit() {
   formRef.value.validate((valid) => {
     if (valid) {
@@ -128,43 +109,3 @@ function handleClose() {
 
 defineExpose({ handleClear })
 </script>
-
-<style lang="scss" scoped>
-.image-uploader {
-  :deep(.el-upload) {
-    border: 1px dashed #d9d9d9;
-    border-radius: 6px;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-    transition: all 0.3s;
-
-    &:hover {
-      border-color: #409eff;
-    }
-  }
-
-  .uploaded-image {
-    width: 120px;
-    height: 120px;
-    display: block;
-    object-fit: cover;
-  }
-
-  .uploader-icon {
-    font-size: 28px;
-    color: #8c939d;
-    width: 120px;
-    height: 120px;
-    text-align: center;
-    line-height: 120px;
-  }
-}
-
-.upload-tip {
-  display: block;
-  font-size: 12px;
-  color: #909399;
-  margin-top: 4px;
-}
-</style>

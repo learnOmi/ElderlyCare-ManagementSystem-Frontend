@@ -9,10 +9,12 @@
       </el-form-item>
       <el-form-item label="合同状态" prop="status">
         <el-select v-model="queryParams.status" placeholder="请选择合同状态" clearable style="width: 150px">
-          <el-option label="待签署" value="0" />
-          <el-option label="已生效" value="1" />
-          <el-option label="已过期" value="2" />
-          <el-option label="已终止" value="3" />
+          <el-option
+            v-for="item in contract_status"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -154,6 +156,10 @@ import { listContract, getContract, delContract, addContract, updateContract, re
 import { listElderPageQuery } from '@/api/nursing/elder'
 import { listLevel } from '@/api/nursing/level'
 import Pagination from '@/components/Pagination'
+import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
+
+// 使用字典获取合同状态
+const { contract_status } = useNursingDict('contract_status')
 
 const loading = ref(false)
 const open = ref(false)
@@ -170,20 +176,6 @@ const oldPeopleOptions = ref([])
 const levelOptions = ref([])
 const currentContractId = ref(null)
 const detailData = ref({})
-
-const statusTypes = {
-  '0': 'warning',
-  '1': 'success',
-  '2': 'info',
-  '3': 'danger'
-}
-
-const statusLabels = {
-  '0': '待签署',
-  '1': '已生效',
-  '2': '已过期',
-  '3': '已终止'
-}
 
 const data = reactive({
   queryParams: {
@@ -245,11 +237,11 @@ const data = reactive({
 const { queryParams, form, renewForm, rules, renewRules } = toRefs(data)
 
 function getStatusType(status) {
-  return statusTypes[status] || 'info'
+  return getDictTagType(contract_status.value, status)
 }
 
 function getStatusLabel(status) {
-  return statusLabels[status] || '未知'
+  return getDictLabel(contract_status.value, status)
 }
 
 function getList() {

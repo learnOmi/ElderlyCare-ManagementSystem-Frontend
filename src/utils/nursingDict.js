@@ -23,7 +23,9 @@ const dictTypeMap = {
   contract_status: 'nursing_contract_status',
   serve_type: 'nursing_serve_type',
   serve_status: 'nursing_serve_status',
-  arrange_status: 'nursing_arrange_status'  // 新增：护理排班状态
+  arrange_status: 'nursing_arrange_status',  // 新增：护理排班状态
+  device_bind_status: 'nursing_device_bind_status',  // 新增：设备绑定状态
+  device_online_status: 'nursing_device_online_status'  // 新增：设备在线状态
 }
 
 export function useNursingDict(...args) {

@@ -70,12 +70,12 @@ import {
   Calendar, Plus, Close, House, User, Star, Document, Bell
 } from '@element-plus/icons-vue'
 import {
-  INCOME_DATA, CHECK_IN_OUT_DATA, SERVE_DATA,
   TODAY_TIME, WEEK_DATA, TAB_LIST, DATE_OPTIONS, QUICK_ENTRIES
 } from '../constants'
 import {
   getLineChartOption, getBarChartOption, getSingleLineChartOption
 } from '../chartUtils'
+import { getIncomeTrend, getCheckInTrend, getServiceTrend } from '@/api/nursing/dashboard'
 
 // 注册 ECharts 组件
 echarts.use([
@@ -96,6 +96,13 @@ const quickEntries = ref(QUICK_ENTRIES)
 const chartContainer = ref(null)
 let chartInstance = null
 
+// 图表数据缓存
+const chartDataCache = ref({
+  income: { today: null, week: null },
+  checkIn: { today: null, week: null },
+  service: { today: null, week: null }
+})
+
 // 获取当前时间轴数据
 function getTimeAxis() {
   if (dateActive.value === 0) {
@@ -106,16 +113,65 @@ function getTimeAxis() {
 
 // 获取当前图表数据
 function getChartData() {
+  const dataType = dateActive.value === 0 ? 'today' : 'week'
   if (tabActive.value === 0) {
-    // 收益情况
-    return dateActive.value === 0 ? INCOME_DATA.today : INCOME_DATA.week
+    return chartDataCache.value.income[dataType] || getDefaultIncomeData(dataType)
   } else if (tabActive.value === 1) {
-    // 入退情况
-    return dateActive.value === 0 ? CHECK_IN_OUT_DATA.today : CHECK_IN_OUT_DATA.week
+    return chartDataCache.value.checkIn[dataType] || getDefaultCheckInData(dataType)
   } else {
-    // 服务情况
-    return dateActive.value === 0 ? SERVE_DATA.today : SERVE_DATA.week
+    return chartDataCache.value.service[dataType] || getDefaultServiceData(dataType)
   }
+}
+
+// 默认数据（降级）
+function getDefaultIncomeData(type) {
+  return type === 'today' ? {
+    incomeData: [0.0, 0.0, 0.0, 0.0, 0.0, 629.22, 450, 480.45, 2032.22, 5900.12, 4569, 3476, 1020.22, 2409.39, 3647.13, 3838.2, 2232.29, 1753.45, 2777.93, 2459.27, 2495.92, 722.8, 489.22, 0.0],
+    refundData: [0.0, 0.0, 0.0, 0.0, 0.0, 110, 200, 1300, 3799.22, 3567.23, 2200, 1387, 374.33, 2389.38, 4877.13, 2890.22, 1343.73, 1347.69, 1351.83, 350.27, 2342.86, 346.06, 350.88, 0.0]
+  } : {
+    incomeData: ['14248', '13593', '14297', '13929', '14919', '13932', '14066'],
+    refundData: ['3393', '3024', '2970', '3254', '3170', '3223', '2964']
+  }
+}
+
+function getDefaultCheckInData(type) {
+  return type === 'today' ? {
+    incomeData: [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 2, 4, 1, 4, 3, 0, 2, 3, 1, 1, 0, 0, 0],
+    refundData: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 1, 1, 1, 4, 4, 0, 0, 0, 0]
+  } : {
+    incomeData: [24, 0, 14, 13, 11, 10, 20],
+    refundData: [21, 17, 12, 13, 19, 24, 12]
+  }
+}
+
+function getDefaultServiceData(type) {
+  return type === 'today' ? [54, 64, 34, 50, 63, 89, 102, 132, 124, 179, 147, 142, 160, 99, 112, 138, 102, 167, 144, 122, 94, 63, 59, 52] : [2492, 2656, 2789, 2578, 2656, 2767, 2521]
+}
+
+// 加载图表数据
+function loadChartData() {
+  const dateRange = dateActive.value === 0 ? 'today' : dateActive.value === 1 ? 'week' : 'month'
+  const promises = []
+
+  if (tabActive.value === 0) {
+    promises.push(getIncomeTrend({ dateRange }).then(res => {
+      chartDataCache.value.income[dateRange === 'today' ? 'today' : 'week'] = res.data || getDefaultIncomeData(dateRange === 'today' ? 'today' : 'week')
+    }))
+  } else if (tabActive.value === 1) {
+    promises.push(getCheckInTrend({ dateRange }).then(res => {
+      chartDataCache.value.checkIn[dateRange === 'today' ? 'today' : 'week'] = res.data || getDefaultCheckInData(dateRange === 'today' ? 'today' : 'week')
+    }))
+  } else {
+    promises.push(getServiceTrend({ dateRange }).then(res => {
+      chartDataCache.value.service[dateRange === 'today' ? 'today' : 'week'] = res.data || getDefaultServiceData(dateRange === 'today' ? 'today' : 'week')
+    }))
+  }
+
+  Promise.all(promises).then(() => {
+    renderChart()
+  }).catch(() => {
+    renderChart()
+  })
 }
 
 // 渲染图表
@@ -143,7 +199,7 @@ function renderChart() {
 // Tab 切换
 function handleTabChange() {
   nextTick(() => {
-    renderChart()
+    loadChartData()
   })
 }
 
@@ -151,7 +207,7 @@ function handleTabChange() {
 function handleDateChange(index) {
   dateActive.value = index
   nextTick(() => {
-    renderChart()
+    loadChartData()
   })
 }
 

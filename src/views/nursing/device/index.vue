@@ -59,8 +59,8 @@
       </el-table-column>
       <el-table-column label="绑定状态" width="100" align="center">
         <template #default="scope">
-          <el-tag :type="scope.row.bindStatus === '1' ? 'success' : 'info'">
-            {{ scope.row.bindStatus === '1' ? '已绑定' : '未绑定' }}
+          <el-tag :type="getDictTagType(device_bind_status, scope.row.bindStatus)">
+            {{ getDictLabel(device_bind_status, scope.row.bindStatus) }}
           </el-tag>
         </template>
       </el-table-column>
@@ -71,8 +71,8 @@
       </el-table-column>
       <el-table-column label="在线状态" width="100" align="center">
         <template #default="scope">
-          <el-tag :type="scope.row.onlineStatus === '1' ? 'success' : 'danger'" effect="plain">
-            {{ scope.row.onlineStatus === '1' ? '在线' : '离线' }}
+          <el-tag :type="getDictTagType(device_online_status, scope.row.onlineStatus)" effect="plain">
+            {{ getDictLabel(device_online_status, scope.row.onlineStatus) }}
           </el-tag>
         </template>
       </el-table-column>
@@ -109,14 +109,14 @@
         <el-descriptions-item label="设备编号">{{ viewData.deviceNo || '-' }}</el-descriptions-item>
         <el-descriptions-item label="设备类型">{{ getDeviceTypeLabel(viewData.deviceType) }}</el-descriptions-item>
         <el-descriptions-item label="绑定状态">
-          <el-tag :type="viewData.bindStatus === '1' ? 'success' : 'info'">
-            {{ viewData.bindStatus === '1' ? '已绑定' : '未绑定' }}
+          <el-tag :type="getDictTagType(device_bind_status, viewData.bindStatus)">
+            {{ getDictLabel(device_bind_status, viewData.bindStatus) }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="绑定对象">{{ viewData.bindName || '-' }}</el-descriptions-item>
         <el-descriptions-item label="在线状态">
-          <el-tag :type="viewData.onlineStatus === '1' ? 'success' : 'danger'">
-            {{ viewData.onlineStatus === '1' ? '在线' : '离线' }}
+          <el-tag :type="getDictTagType(device_online_status, viewData.onlineStatus)">
+            {{ getDictLabel(device_online_status, viewData.onlineStatus) }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="设备描述" :span="2">{{ viewData.description || '-' }}</el-descriptions-item>
@@ -191,10 +191,14 @@
 </template>
 
 <script setup name="Device">
-import { ref, reactive, toRefs, onMounted } from 'vue'
+import { ref, reactive, toRefs, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listDevice, getDevice, delDevice, addDevice, updateDevice, bindDeviceBed, unbindDevice } from '@/api/nursing/device'
 import { listBed } from '@/api/nursing/bed'
+import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
+
+// 使用字典获取设备绑定状态和在线状态
+const { device_bind_status, device_online_status } = useNursingDict('device_bind_status', 'device_online_status')
 
 const loading = ref(false)
 const open = ref(false)
@@ -209,6 +213,7 @@ const queryRef = ref(null)
 const formRef = ref(null)
 const bindRef = ref(null)
 const viewData = ref({})
+let onlineTimer = null
 
 const deviceTypeLabels = {
   '0': '智能床垫',
@@ -416,6 +421,23 @@ function handleUnbind(row) {
 
 onMounted(() => {
   getList()
+  
+  onlineTimer = setInterval(() => {
+    listDevice(queryParams.value).then(response => {
+      const newData = response.rows || []
+      listData.value = listData.value.map(item => {
+        const newItem = newData.find(d => d.id === item.id)
+        return newItem ? { ...item, onlineStatus: newItem.onlineStatus } : item
+      })
+    }).catch(() => {})
+  }, 10000)
+})
+
+onUnmounted(() => {
+  if (onlineTimer) {
+    clearInterval(onlineTimer)
+    onlineTimer = null
+  }
 })
 </script>
 

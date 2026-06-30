@@ -72,8 +72,8 @@
         <el-table-column label="工作单位" prop="company" align="center" />
         <el-table-column label="紧急联系人" prop="isEmergency" width="120" align="center">
             <template #default="scope">
-              <el-tag :type="getDictTagType('yes_no', scope.row.isEmergency)" size="small">
-                {{ getDictLabel('yes_no', scope.row.isEmergency) }}
+              <el-tag :type="getDictTagType('yes_no', scope.row.isEmergency ? 1 : 0)" size="small">
+                {{ getDictLabel('yes_no', scope.row.isEmergency ? 1 : 0) }}
               </el-tag>
             </template>
           </el-table-column>

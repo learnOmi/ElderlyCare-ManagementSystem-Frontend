@@ -101,7 +101,7 @@ function addFamily() {
     name: null,
     relation: null,
     phone: null,
-    isEmergency: false
+    isEmergency: 0
   })
   emit('setFamily', props.familyList)
 }
@@ -115,10 +115,11 @@ function handleEmergencyChange(currentIndex) {
   if (props.familyList[currentIndex].isEmergency) {
     props.familyList.forEach((item, index) => {
       if (index !== currentIndex) {
-        item.isEmergency = false
+        item.isEmergency = 0
       }
     })
   }
+}
   emit('setFamily', props.familyList)
 }
 

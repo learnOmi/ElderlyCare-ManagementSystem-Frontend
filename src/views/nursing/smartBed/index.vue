@@ -210,11 +210,17 @@
 </template>
 
 <script setup name="SmartBed">
-import { ref, reactive, toRefs, onMounted } from 'vue'
+import { ref, reactive, toRefs, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { listSmartBed, getSmartBed, getBedRealtimeData } from '@/api/nursing/smartBed'
+import * as echarts from 'echarts/core'
+import { TooltipComponent, LegendComponent, GridComponent } from 'echarts/components'
+import { LineChart } from 'echarts/charts'
+import { CanvasRenderer } from 'echarts/renderers'
+import { listSmartBed, getSmartBed, getBedRealtimeData, getBedHistoryData } from '@/api/nursing/smartBed'
 import { listFloor } from '@/api/nursing/floor'
 import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
+
+echarts.use([TooltipComponent, LegendComponent, GridComponent, LineChart, CanvasRenderer])
 
 // 使用字典获取床位监测状态标签和类型
 const { bed_monitor_status } = useNursingDict('bed_monitor_status')
@@ -229,6 +235,8 @@ const detailVisible = ref(false)
 const detailData = ref({})
 const floorList = ref([])
 const historyChartRef = ref(null)
+let realtimeTimer = null
+let historyChart = null
 
 const stats = ref({
   onBed: 0,
@@ -337,11 +345,109 @@ function handleQuery() {
 function handleViewDetail(row) {
   detailData.value = { ...row }
   detailVisible.value = true
+
+  if (row.id) {
+    getBedRealtimeData(row.id).then(res => {
+      const realtime = res.data || {}
+      detailData.value = {
+        ...detailData.value,
+        heartRate: realtime.heartRate || detailData.value.heartRate,
+        breathRate: realtime.breathRate || detailData.value.breathRate,
+        bodyTemp: realtime.bodyTemp || detailData.value.bodyTemp,
+        sleepStatus: realtime.sleepStatus || detailData.value.sleepStatus
+      }
+    }).catch(() => {})
+
+    getBedHistoryData(row.id, { days: 7 }).then(res => {
+      const historyData = res.data || []
+      initHistoryChart(historyData)
+    }).catch(() => {})
+  }
+}
+
+function initHistoryChart(data) {
+  if (!historyChartRef.value) return
+  
+  if (historyChart) {
+    historyChart.dispose()
+  }
+  
+  historyChart = echarts.init(historyChartRef.value)
+  
+  const heartRateData = data.map(d => d.heartRate || 0)
+  const breathRateData = data.map(d => d.breathRate || 0)
+  const timeLabels = data.map(d => d.time || '')
+  
+  historyChart.setOption({
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: 'rgba(255, 255, 255, 0.95)',
+      borderColor: '#e6e6e6',
+      textStyle: { color: '#333' },
+      axisPointer: { type: 'cross' }
+    },
+    legend: {
+      data: ['心率', '呼吸'],
+      top: 0
+    },
+    grid: { left: 40, right: 20, top: 30, bottom: 25 },
+    xAxis: {
+      type: 'category',
+      data: timeLabels,
+      axisLabel: { fontSize: 10, rotate: 45 }
+    },
+    yAxis: [
+      { type: 'value', name: '心率(bpm)', position: 'left', min: 40, max: 150 },
+      { type: 'value', name: '呼吸(/分)', position: 'right', min: 0, max: 50 }
+    ],
+    series: [
+      {
+        name: '心率', type: 'line', yAxisIndex: 0, smooth: true,
+        data: heartRateData,
+        itemStyle: { color: '#f56c6c' },
+        lineStyle: { width: 2 }
+      },
+      {
+        name: '呼吸', type: 'line', yAxisIndex: 1, smooth: true,
+        data: breathRateData,
+        itemStyle: { color: '#409eff' },
+        lineStyle: { width: 2 }
+      }
+    ]
+  })
 }
 
 onMounted(() => {
   loadFloors()
   getList()
+  
+  realtimeTimer = setInterval(() => {
+    if (!detailVisible.value) {
+      getList()
+    } else if (detailData.value.id) {
+      getBedRealtimeData(detailData.value.id).then(res => {
+        const realtime = res.data || {}
+        detailData.value = {
+          ...detailData.value,
+          heartRate: realtime.heartRate || detailData.value.heartRate,
+          breathRate: realtime.breathRate || detailData.value.breathRate,
+          bodyTemp: realtime.bodyTemp || detailData.value.bodyTemp,
+          sleepStatus: realtime.sleepStatus || detailData.value.sleepStatus
+        }
+      }).catch(() => {})
+    }
+  }, 5000)
+})
+
+onUnmounted(() => {
+  if (realtimeTimer) {
+    clearInterval(realtimeTimer)
+    realtimeTimer = null
+  }
+  if (historyChart) {
+    historyChart.dispose()
+    historyChart = null
+  }
 })
 </script>
 

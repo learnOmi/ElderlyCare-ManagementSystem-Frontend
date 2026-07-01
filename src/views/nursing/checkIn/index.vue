@@ -20,8 +20,11 @@
       </el-form-item>
       <el-form-item label="入住状态" prop="status">
         <el-select v-model="queryParams.status" placeholder="请选择状态" clearable>
-          <el-option label="已入住" :value="0" />
-          <el-option label="已退住" :value="1" />
+          <el-option label="待审核" :value="0" />
+          <el-option label="已审核" :value="1" />
+          <el-option label="已入住" :value="2" />
+          <el-option label="已退住" :value="3" />
+          <el-option label="已拒绝" :value="4" />
         </el-select>
       </el-form-item>
       <el-form-item label="入住时间" prop="checkInDate">
@@ -93,8 +96,8 @@
       </el-table-column>
       <el-table-column label="入住状态" align="center" prop="status" width="100">
         <template #default="scope">
-          <el-tag :type="scope.row.status === 0 ? 'success' : 'info'">
-            {{ scope.row.status === 0 ? '已入住' : '已退住' }}
+          <el-tag :type="getStatusTagType(scope.row.status)">
+            {{ getStatusLabel(scope.row.status) }}
           </el-tag>
         </template>
       </el-table-column>
@@ -124,9 +127,20 @@ import { useRouter } from 'vue-router'
 import { listCheckIn, updateCheckIn } from '@/api/nursing/checkIn'
 import { updateBed } from '@/api/nursing/bed'
 import { maskIdCard, maskPhone } from '@/utils/validate'
+import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
+
+const { check_in_status } = useNursingDict('check_in_status')
+
+function getStatusLabel(status) {
+  return getDictLabel(check_in_status.value, status)
+}
+
+function getStatusTagType(status) {
+  return getDictTagType(check_in_status.value, status)
+}
 
 // ---------- 状态定义 ----------
 const checkInList = ref([])

@@ -10,9 +10,9 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
-      <el-form-item label="预约人手机" prop="mobile">
+      <el-form-item label="预约人手机" prop="phone">
         <el-input
-          v-model="queryParams.mobile"
+          v-model="queryParams.phone"
           placeholder="请输入预约人手机号"
           clearable
           @keyup.enter="handleQuery"
@@ -83,9 +83,9 @@
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="编号" align="center" prop="id" width="80" />
       <el-table-column label="预约人姓名" align="center" prop="name" />
-      <el-table-column label="预约人手机" align="center" prop="mobile" width="120">
+      <el-table-column label="预约人手机" align="center" prop="phone" width="120">
         <template #default="scope">
-          <span>{{ maskPhone(scope.row.mobile) }}</span>
+          <span>{{ maskPhone(scope.row.phone) }}</span>
         </template>
       </el-table-column>
       <el-table-column label="预约类型" align="center" prop="type" width="100">
@@ -174,8 +174,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="预约人手机" prop="mobile">
-              <el-input v-model="form.mobile" placeholder="请输入预约人手机号" maxlength="11" />
+            <el-form-item label="预约人手机" prop="phone">
+              <el-input v-model="form.phone" placeholder="请输入预约人手机号" maxlength="11" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -251,7 +251,7 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     name: null,
-    mobile: null,
+    phone: null,
     type: null,
     status: null,
     time: null
@@ -259,7 +259,7 @@ const data = reactive({
   // 表单校验规则
   rules: {
     name: [{ required: true, message: '预约人姓名不能为空', trigger: 'blur' }],
-    mobile: [
+    phone: [
       { required: true, message: '预约人手机号不能为空', trigger: 'blur' },
       { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }
     ],
@@ -341,14 +341,24 @@ function handleUpdate(row) {
 function submitForm() {
   proxy.$refs['reservationRef'].validate(valid => {
     if (valid) {
+      const submitData = { ...form.value }
+      submitData.reservationType = form.value.type
+      if (form.value.time) {
+        const [date, time] = form.value.time.split(' ')
+        submitData.reservationDate = date
+        submitData.reservationTime = time || '00:00:00'
+      }
+      delete submitData.type
+      delete submitData.time
+      
       if (form.value.id != null) {
-        updateReservation(form.value).then(response => {
+        updateReservation(submitData).then(response => {
           proxy.$modal.msgSuccess('修改成功')
           open.value = false
           getList()
         })
       } else {
-        addReservation(form.value).then(response => {
+        addReservation(submitData).then(response => {
           proxy.$modal.msgSuccess('新增成功')
           open.value = false
           getList()
@@ -414,7 +424,7 @@ function resetForm() {
   form.value = {
     id: null,
     name: null,
-    mobile: null,
+    phone: null,
     type: 0,
     time: null,
     visitor: null,

@@ -14,27 +14,26 @@
     <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="100px">
       <el-form-item label="预警类型" prop="alertType">
         <el-select v-model="queryParams.alertType" placeholder="请选择预警类型" clearable style="width: 150px">
-          <el-option label="心率异常" value="0" />
-          <el-option label="血压异常" value="1" />
-          <el-option label="体温异常" value="2" />
-          <el-option label="离床过久" value="3" />
-          <el-option label="活动异常" value="4" />
-          <el-option label="SOS求助" value="5" />
-          <el-option label="其他" value="6" />
+          <el-option label="离床" value="0" />
+          <el-option label="坠床" value="1" />
+          <el-option label="心率异常" value="2" />
+          <el-option label="呼吸异常" value="3" />
+          <el-option label="其他" value="4" />
         </el-select>
       </el-form-item>
-      <el-form-item label="预警级别" prop="alertLevel">
-        <el-select v-model="queryParams.alertLevel" placeholder="请选择预警级别" clearable style="width: 130px">
-          <el-option label="低" value="0" />
-          <el-option label="中" value="1" />
-          <el-option label="高" value="2" />
+      <el-form-item label="预警级别" prop="level">
+        <el-select v-model="queryParams.level" placeholder="请选择预警级别" clearable style="width: 130px">
+          <el-option label="一般" value="0" />
+          <el-option label="重要" value="1" />
+          <el-option label="紧急" value="2" />
         </el-select>
       </el-form-item>
-      <el-form-item label="处理状态" prop="handleStatus">
-        <el-select v-model="queryParams.handleStatus" placeholder="请选择处理状态" clearable style="width: 130px">
+      <el-form-item label="处理状态" prop="status">
+        <el-select v-model="queryParams.status" placeholder="请选择处理状态" clearable style="width: 130px">
           <el-option label="未处理" value="0" />
-          <el-option label="已处理" value="1" />
-          <el-option label="已忽略" value="2" />
+          <el-option label="处理中" value="1" />
+          <el-option label="已处理" value="2" />
+          <el-option label="已忽略" value="3" />
         </el-select>
       </el-form-item>
       <el-form-item label="预警时间" prop="timeData">
@@ -113,8 +112,8 @@
       </el-table-column>
       <el-table-column label="预警级别" width="80" align="center">
         <template #default="scope">
-          <el-tag :type="getAlertLevelType(scope.row.alertLevel)">
-            {{ getAlertLevelLabel(scope.row.alertLevel) }}
+          <el-tag :type="getAlertLevelType(scope.row.level)">
+            {{ getAlertLevelLabel(scope.row.level) }}
           </el-tag>
         </template>
       </el-table-column>
@@ -123,8 +122,8 @@
       <el-table-column label="预警时间" prop="alertTime" width="160" />
       <el-table-column label="处理状态" width="100" align="center">
         <template #default="scope">
-          <el-tag :type="getHandleStatusTag(scope.row.handleStatus)">
-            {{ getHandleStatusLabel(scope.row.handleStatus) }}
+          <el-tag :type="getHandleStatusTag(scope.row.status)">
+            {{ getHandleStatusLabel(scope.row.status) }}
           </el-tag>
         </template>
       </el-table-column>
@@ -132,7 +131,7 @@
       <el-table-column label="操作" width="150" align="center">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleView(scope.row)">详情</el-button>
-          <el-button v-if="scope.row.handleStatus === '0'" link type="success" icon="Check" @click="handleDeal(scope.row)">处理</el-button>
+          <el-button v-if="scope.row.status === '0'" link type="success" icon="Check" @click="handleDeal(scope.row)">处理</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -143,15 +142,15 @@
     <el-dialog v-model="viewVisible" title="预警详情" width="600px" append-to-body>
       <el-descriptions :column="2" border>
         <el-descriptions-item label="老人姓名">{{ viewData.elderName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="床位号">{{ viewData.bedNumber || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="床位号">{{ viewData.bedName || '-' }}</el-descriptions-item>
         <el-descriptions-item label="预警类型">
           <el-tag :type="getAlertTypeTag(viewData.alertType)">
             {{ getAlertTypeLabel(viewData.alertType) }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="预警级别">
-          <el-tag :type="getAlertLevelType(viewData.alertLevel)">
-            {{ getAlertLevelLabel(viewData.alertLevel) }}
+          <el-tag :type="getAlertLevelType(viewData.level)">
+            {{ getAlertLevelLabel(viewData.level) }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="监测设备">{{ viewData.deviceName || '-' }}</el-descriptions-item>
@@ -159,8 +158,8 @@
         <el-descriptions-item label="预警时间" :span="2">{{ viewData.alertTime || '-' }}</el-descriptions-item>
         <el-descriptions-item label="预警内容" :span="2">{{ viewData.alertContent || '-' }}</el-descriptions-item>
         <el-descriptions-item label="处理状态">
-          <el-tag :type="getHandleStatusTag(viewData.handleStatus)">
-            {{ getHandleStatusLabel(viewData.handleStatus) }}
+          <el-tag :type="getHandleStatusTag(viewData.status)">
+            {{ getHandleStatusLabel(viewData.status) }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="处理时间">{{ viewData.handleTime || '-' }}</el-descriptions-item>
@@ -193,10 +192,9 @@
 import { ref, reactive, toRefs, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listAlertData, getAlertData, handleAlert, batchHandleAlert } from '@/api/nursing/alertData'
-import { useNursingDict } from '@/utils/nursingDict'
+import { useNursingDict, getDictLabel, getDictTagType } from '@/utils/nursingDict'
 
-// 使用字典获取告警级别和处理状态
-const { alert_level, alert_handle_status } = useNursingDict('alert_level', 'alert_handle_status')
+const { alert_level, alert_type, alert_status } = useNursingDict('alert_level', 'alert_type', 'alert_status')
 
 const loading = ref(false)
 const open = ref(false)
@@ -204,6 +202,7 @@ const viewVisible = ref(false)
 const handleVisible = ref(false)
 const title = ref('')
 const ids = ref([])
+const multiple = ref(true)
 const listData = ref([])
 const total = ref(0)
 const queryRef = ref(null)
@@ -218,69 +217,28 @@ const stats = ref({
   week: 0
 })
 
-// 预警类型（无对应字典，保持硬编码）
-const alertTypeLabels = {
-  '0': '心率异常',
-  '1': '血压异常',
-  '2': '体温异常',
-  '3': '离床过久',
-  '4': '活动异常',
-  '5': 'SOS求助',
-  '6': '其他'
-}
-
-const alertTypeTags = {
-  '0': 'danger',
-  '1': 'warning',
-  '2': 'danger',
-  '3': 'info',
-  '4': 'info',
-  '5': 'danger',
-  '6': 'warning'
-}
-
 function getAlertTypeLabel(type) {
-  return alertTypeLabels[type] || '未知'
+  return getDictLabel('alert_type', type)
 }
 
 function getAlertTypeTag(type) {
-  return alertTypeTags[type] || 'info'
+  return getDictTagType('alert_type', type)
 }
 
 function getAlertLevelLabel(level) {
-  // 优先使用字典
-  if (alert_level.value && alert_level.value.length > 0) {
-    const item = alert_level.value.find(opt => String(opt.value) === String(level))
-    return item ? item.label : '未知'
-  }
-  return level === '0' ? '一般' : level === '1' ? '重要' : level === '2' ? '紧急' : '未知'
+  return getDictLabel('alert_level', level)
 }
 
 function getAlertLevelType(level) {
-  // 优先使用字典
-  if (alert_level.value && alert_level.value.length > 0) {
-    const item = alert_level.value.find(opt => String(opt.value) === String(level))
-    return item ? (item.elTagType || 'info') : 'info'
-  }
-  return level === '0' ? 'info' : level === '1' ? 'warning' : level === '2' ? 'danger' : 'info'
+  return getDictTagType('alert_level', level)
 }
 
 function getHandleStatusLabel(status) {
-  // 优先使用字典
-  if (alert_handle_status.value && alert_handle_status.value.length > 0) {
-    const item = alert_handle_status.value.find(opt => String(opt.value) === String(status))
-    return item ? item.label : '未知'
-  }
-  return status === '0' ? '未处理' : status === '1' ? '已处理' : status === '2' ? '已忽略' : '未知'
+  return getDictLabel('alert_status', status)
 }
 
 function getHandleStatusTag(status) {
-  // 优先使用字典
-  if (alert_handle_status.value && alert_handle_status.value.length > 0) {
-    const item = alert_handle_status.value.find(opt => String(opt.value) === String(status))
-    return item ? (item.elTagType || 'info') : 'info'
-  }
-  return status === '0' ? 'danger' : status === '1' ? 'success' : status === '2' ? 'info' : 'info'
+  return getDictTagType('alert_status', status)
 }
 
 const data = reactive({
@@ -288,8 +246,8 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     alertType: null,
-    alertLevel: null,
-    handleStatus: '0',
+    level: null,
+    status: '0',
     startTime: null,
     endTime: null,
     timeData: null
@@ -341,8 +299,8 @@ function resetQuery() {
     pageNum: 1,
     pageSize: 10,
     alertType: null,
-    alertLevel: null,
-    handleStatus: '0',
+    level: null,
+    status: '0',
     startTime: null,
     endTime: null,
     timeData: null
@@ -372,11 +330,10 @@ function submitHandle() {
   handleRef.value.validate((valid) => {
     if (!valid) return
     const params = {
-      id: currentAlert.value.id,
-      handleStatus: handleForm.value.handleType,
+      status: handleForm.value.handleType,
       handleResult: handleForm.value.handleResult
     }
-    handleAlert(params).then(() => {
+    handleAlert(currentAlert.value.id, params).then(() => {
       ElMessage.success('处理成功')
       handleVisible.value = false
       getList()
@@ -386,7 +343,7 @@ function submitHandle() {
 }
 
 function handleBatchHandle() {
-  const selected = listData.value.filter(item => ids.value.includes(item.id) && item.handleStatus === '0')
+  const selected = listData.value.filter(item => ids.value.includes(item.id) && item.status === '0')
   if (selected.length === 0) {
     ElMessage.warning('请选择未处理的预警')
     return
@@ -408,7 +365,7 @@ function handleBatchHandle() {
 }
 
 function handleBatchIgnore() {
-  const selected = listData.value.filter(item => ids.value.includes(item.id) && item.handleStatus === '0')
+  const selected = listData.value.filter(item => ids.value.includes(item.id) && item.status === '0')
   if (selected.length === 0) {
     ElMessage.warning('请选择未处理的预警')
     return
@@ -428,6 +385,7 @@ function handleBatchIgnore() {
 
 function handleSelectionChange(selection) {
   ids.value = selection.map(item => item.id)
+  multiple.value = !selection.length
 }
 
 onMounted(() => {

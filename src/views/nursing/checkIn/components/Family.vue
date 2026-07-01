@@ -119,7 +119,6 @@ function handleEmergencyChange(currentIndex) {
       }
     })
   }
-}
   emit('setFamily', props.familyList)
 }
 

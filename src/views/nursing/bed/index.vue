@@ -2,9 +2,9 @@
   <div class="app-container">
     <!-- 搜索表单 -->
     <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="100px">
-      <el-form-item label="床位号" prop="bedNumber">
+      <el-form-item label="床位号" prop="bedNo">
         <el-input
-          v-model="queryParams.bedNumber"
+          v-model="queryParams.bedNo"
           placeholder="请输入床位号"
           clearable
           @keyup.enter="handleQuery"
@@ -70,7 +70,7 @@
     <!-- 数据表格 -->
     <el-table v-loading="loading" :data="bedList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="床位号" align="center" prop="bedNumber" />
+      <el-table-column label="床位号" align="center" prop="bedNo" />
       <el-table-column label="所属房间" align="center" prop="roomId" width="150">
         <template #default="scope">
           {{ getRoomInfo(scope.row.roomId) }}
@@ -139,8 +139,8 @@
     <!-- 添加或修改床位对话框 -->
     <el-dialog :title="title" v-model="open" width="600px" append-to-body>
       <el-form ref="bedRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="床位号" prop="bedNumber">
-          <el-input v-model="form.bedNumber" placeholder="请输入床位号" maxlength="10" />
+        <el-form-item label="床位号" prop="bedNo">
+          <el-input v-model="form.bedNo" placeholder="请输入床位号" maxlength="10" />
         </el-form-item>
         <el-form-item label="所属房间" prop="roomId">
           <el-select v-model="form.roomId" placeholder="请选择房间" style="width: 100%" filterable>
@@ -168,7 +168,7 @@
     <el-dialog :title="bindTitle" v-model="bindOpen" width="500px" append-to-body>
       <el-form ref="bindRef" :model="bindForm" label-width="100px">
         <el-form-item label="床位号" disabled>
-          <el-input :value="bindForm.bedNumber" disabled />
+          <el-input :value="bindForm.bedNo" disabled />
         </el-form-item>
         <el-form-item label="选择设备" prop="deviceId">
           <el-select v-model="bindForm.deviceId" placeholder="请选择设备" style="width: 100%" filterable>
@@ -201,7 +201,7 @@ import {
   delBed
 } from '@/api/nursing/bed'
 import { listRoom } from '@/api/nursing/room'
-import { listRoomType } from '@/api/nursing/roomType'
+import { listRoomTypeAll } from '@/api/nursing/roomType'
 import { listDevice, bindDeviceBed } from '@/api/nursing/device'
 
 const { proxy } = getCurrentInstance()
@@ -226,18 +226,18 @@ const data = reactive({
   form: {},
   bindForm: {
     bedId: null,
-    bedNumber: null,
+    bedNo: null,
     deviceId: null
   },
   queryParams: {
     pageNum: 1,
     pageSize: 10,
-    bedNumber: null,
+    bedNo: null,
     roomId: null,
     bedStatus: null
   },
   rules: {
-    bedNumber: [
+    bedNo: [
       { required: true, message: '床位号为空，请输入床位号', trigger: 'blur' }
     ],
     roomId: [
@@ -258,7 +258,7 @@ const getRoomInfo = (roomId) => {
 
 const getRoomTypeName = (typeId) => {
   const item = roomTypeList.value.find(r => r.id === typeId)
-  return item ? item.roomTypeName : '未知'
+  return item ? item.name : '未知'
 }
 
 // ---------- 查询 ----------
@@ -280,8 +280,8 @@ function getAllRooms() {
 }
 
 function getAllRoomTypes() {
-  listRoomType().then(response => {
-    roomTypeList.value = response.rows || response.data || []
+  listRoomTypeAll().then(response => {
+    roomTypeList.value = response.data || []
   })
 }
 
@@ -300,7 +300,7 @@ function cancel() {
 function reset() {
   form.value = {
     id: null,
-    bedNumber: null,
+    bedNo: null,
     roomId: null,
     sort: 1
   }
@@ -373,7 +373,7 @@ function handleDelete(row) {
     return
   }
   const _ids = row.id || ids.value
-  proxy.$modal.confirm('是否确认删除床位 "' + row.bedNumber + '" 的数据项？').then(function() {
+  proxy.$modal.confirm('是否确认删除床位 "' + row.bedNo + '" 的数据项？').then(function() {
     return delBed(_ids)
   }).then(() => {
     getList()
@@ -386,7 +386,7 @@ function handleBindDevice(row) {
   getAllDevices()
   bindForm.value = {
     bedId: row.id,
-    bedNumber: row.bedNumber,
+    bedNo: row.bedNo,
     deviceId: row.deviceId || null
   }
   bindTitle.value = row.deviceName ? '更换设备' : '绑定设备'
@@ -398,7 +398,7 @@ function cancelBind() {
   bindOpen.value = false
   bindForm.value = {
     bedId: null,
-    bedNumber: null,
+    bedNo: null,
     deviceId: null
   }
 }

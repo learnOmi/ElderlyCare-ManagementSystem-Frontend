@@ -56,7 +56,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { ref, onMounted, onUnmounted, onActivated, onDeactivated, nextTick, watch } from 'vue'
 import * as echarts from 'echarts/core'
 import {
   TooltipComponent,
@@ -75,7 +75,7 @@ import {
 import {
   getLineChartOption, getBarChartOption, getSingleLineChartOption
 } from '../chartUtils'
-import { getIncomeTrend, getCheckInTrend, getServiceTrend } from '@/api/nursing/dashboard'
+import { getIncomeTrend, getTrend, getServiceTrend } from '@/api/nursing/dashboard'
 
 // 注册 ECharts 组件
 echarts.use([
@@ -158,7 +158,7 @@ function loadChartData() {
       chartDataCache.value.income[dateRange === 'today' ? 'today' : 'week'] = res.data || getDefaultIncomeData(dateRange === 'today' ? 'today' : 'week')
     }))
   } else if (tabActive.value === 1) {
-    promises.push(getCheckInTrend({ dateRange }).then(res => {
+    promises.push(getTrend({ dateRange }).then(res => {
       chartDataCache.value.checkIn[dateRange === 'today' ? 'today' : 'week'] = res.data || getDefaultCheckInData(dateRange === 'today' ? 'today' : 'week')
     }))
   } else {
@@ -221,17 +221,40 @@ function handleResize() {
   chartInstance && chartInstance.resize()
 }
 
-onMounted(() => {
-  nextTick(() => {
+function initChart() {
+  if (chartContainer.value && !chartInstance) {
     chartInstance = echarts.init(chartContainer.value)
     renderChart()
-  })
+  }
+}
+
+function disposeChart() {
+  if (chartInstance) {
+    chartInstance.dispose()
+    chartInstance = null
+  }
+}
+
+onMounted(() => {
   window.addEventListener('resize', handleResize)
+  nextTick(() => {
+    initChart()
+  })
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
-  chartInstance && chartInstance.dispose()
+  disposeChart()
+})
+
+onActivated(() => {
+  nextTick(() => {
+    initChart()
+  })
+})
+
+onDeactivated(() => {
+  disposeChart()
 })
 </script>
 

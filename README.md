@@ -464,59 +464,98 @@ src/
 
 ---
 
-### 第八阶段（待规划）— 数据真实性改造
+### 第八阶段（2026-07-01）— 数据真实性改造
 
-**目标**: 将工作台和数据大屏从模拟数据改造为真实API对接，实现设备实时状态更新和预警联动
+**目标**: 实现工作台和数据大屏从模拟数据到真实API对接，包括智能床位实时数据接入、设备状态更新及预警联动
 
-**规划任务**:
+**完成内容**:
 
-1. **工作台API对接** ⏳
-   - TopPanel/MiddleChart/RankList 创建聚合API接口
-   - 替换模拟数据为真实统计数据
+1. **工作台聚合数据API**
+   - 新增 `src/api/nursing/dashboard.js`，提供 7 个聚合统计接口
+   - TopPanel/MiddleChart/RankList 全部对接真实API
+   - 支持时间维度切换（今日/本周）
+   - 数据降级处理：API失败时使用默认模拟数据
 
-2. **数据大屏API对接** ⏳
-   - 7个图表模块对接真实API（入退住趋势、护理等级分布、楼层入住率等）
+2. **数据大屏API对接**
+   - 新增 `src/api/nursing/dataScreen.js`，提供 8 个大屏统计接口
+   - 30秒定时刷新机制
+   - Promise.all 并行加载，提高加载效率
 
-3. **智能床位实时数据** ⏳
-   - smartBed 接入 getBedRealtimeData 和 getBedHistoryData
-   - 移除模拟数据，使用真实API
+3. **智能床位实时数据**
+   - 接入 getBedRealtimeData 和 getBedHistoryData API
+   - 5秒定时刷新实时监测数据
+   - 新增历史数据图表（心率/呼吸趋势）
 
-4. **预警真实数据联动** ⏳
-   - alertRule 和 alertData 联动逻辑
-   - 设备数据上报触发预警
-
-5. **设备实时状态** ⏳
-   - device 添加在线状态实时更新
-   - WebSocket 或轮询方式获取设备状态
-
-**预计工期**: 约 11 个工作日
+4. **设备实时状态更新**
+   - 10秒定时刷新设备在线状态
+   - 仅更新状态字段，避免全量重渲染
 
 ---
 
-### 第九阶段（待规划）— 架构优化
+### 第九阶段（2026-07-01）— 架构优化
 
 **目标**: 解决结构性问题，提升可维护性，完善代码规范
 
-**规划任务**:
+**完成内容**:
 
-1. **菜单结构重组** ⏳
-   - 合并"告警管理"和"智能监测"下的预警模块
-   - 重命名"护理服务"和"服务管理"
+1. **菜单结构重组**
+   - "护理服务" 重命名为 "护理配置"
+   - "服务管理" 重命名为 "增值服务"
+   - 新增 "智能监测" 二级目录（设备管理、智能床位）
+   - 告警管理统一到 "告警管理"目录（告警数据、告警规则）
 
-2. **字典系统统一** ⏳
-   - 全量扫描硬编码，替换为字典调用
-   - 建立字典使用规范
+2. **字典系统统一**
+   - 合同状态、预约状态使用字典替代硬编码
+   - 新增设备绑定状态、设备在线状态字典
+   - device/index.vue 全面使用字典管理状态显示
 
-3. **isEmergency 类型修复** ⏳
+3. **isEmergency 类型修复**
    - Family.vue 和 details.vue 统一使用数字 0/1
+   - 避免布尔值与数字混用导致的数据问题
 
-4. **图片上传改造** ⏳
-   - ExecuteDialog.vue 对接真实文件上传API
+4. **图片上传改造**
+   - ExecuteDialog.vue 使用通用 ImageUpload 组件
+   - 对接 /common/upload 接口，替换 base64 本地存储
 
-5. **服务管理与护理服务统一** ⏳
-   - 明确模块职责边界
+---
 
-**预计工期**: 约 7.5 个工作日
+### 第十阶段（2026-07-02）— 前后端字段对齐与Bug修复
+
+**目标**: 参考 API_ALIGNMENT_REPORT.md 和 API_ALIGNMENT_PLAN.md，完成前端与后端的全面字段对齐和运行时Bug修复
+
+**完成内容**:
+
+1. **字段名称统一对齐**
+   - 床位：bedNumber → bedNo
+   - 预约：mobile → phone，type → reservationType
+   - 合同：oldPeopleId → elderId，oldPeopleName → elderName，amount → totalAmount
+   - 排班：nursingName → nurseName
+   - 告警：alertLevel → level，handleStatus → status
+
+2. **状态值与后端对齐**
+   - 入住状态、排班状态、设备类型等状态值统一
+
+3. **接口路径修正**
+   - 仪表盘：stats → stat，checkInTrend → trend 等
+   - 排班：/arrange → /nursingPlan
+   - 告警：/alertData → /elderAlert
+
+4. **下拉框数据源与字段修复**
+   - 房型管理：从字典改为 listRoomTypeAll API
+   - 房间/床位/楼层：房型下拉框字段 roomTypeName → name
+   - 服务老人/合同/计划：等级下拉框 levelName → name
+   - 服务排班：项目下拉框 projectName → name
+
+5. **管理页面字段全面对齐**
+   - 护理等级：levelName → name，新增 fee，status 修正
+   - 护理项目：projectName → name，sortOrder → orderNo，新增 unit，status 修正
+
+6. **运行时Bug修复**
+   - Family.vue 语法错误（括号不匹配
+   - roomTypeOptions / multiple 等未定义变量
+   - Dashboard KeepAlive 生命周期问题
+   - RankList 空数据报错
+   - request.js CanceledError 未捕获错误
 
 ---
 
@@ -551,6 +590,6 @@ pnpm build:prod
 
 ## 项目版本
 
-- **版本**: v9.0
-- **状态**: 七大阶段已完成，M8/M9 待规划
-- **最后更新**: 2026-06-30
+- **版本**: v10.0
+- **状态**: 十大阶段已全部完成
+- **最后更新**: 2026-07-02

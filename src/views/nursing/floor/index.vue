@@ -142,7 +142,7 @@ import {
   delFloor,
   getRoomBedList
 } from '@/api/nursing/floor'
-import { listRoomType } from '@/api/nursing/roomType'
+import { listRoomTypeAll } from '@/api/nursing/roomType'
 import AddFloor from './components/AddFloor.vue'
 
 const { proxy } = getCurrentInstance()
@@ -173,7 +173,7 @@ const data = reactive({
 // ---------- 计算属性 ----------
 const getRoomTypeName = (typeId) => {
   const item = roomTypeList.value.find(r => r.id === typeId)
-  return item ? item.roomTypeName : '未知'
+  return item ? item.name : '未知'
 }
 
 const getFloorName = (id) => {
@@ -271,8 +271,8 @@ function handleViewRoom(room) {
 // ---------- 初始化 ----------
 onMounted(() => {
   getAllFloorList()
-  listRoomType().then(response => {
-    roomTypeList.value = response.rows || response.data || []
+  listRoomTypeAll().then(response => {
+    roomTypeList.value = response.data || []
   })
 })
 </script>

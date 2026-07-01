@@ -11,8 +11,8 @@
     />
 
     <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="100px">
-      <el-form-item label="老人姓名" prop="oldPeopleName">
-        <el-input v-model="queryParams.oldPeopleName" placeholder="请输入老人姓名" clearable style="width: 200px" @keyup.enter="handleQuery" />
+      <el-form-item label="老人姓名" prop="elderName">
+        <el-input v-model="queryParams.elderName" placeholder="请输入老人姓名" clearable style="width: 200px" @keyup.enter="handleQuery" />
       </el-form-item>
       <el-form-item label="服务项目" prop="projectId">
         <el-select v-model="queryParams.projectId" placeholder="请选择服务项目" clearable style="width: 150px">
@@ -21,11 +21,10 @@
       </el-form-item>
       <el-form-item label="服务状态" prop="status">
         <el-select v-model="queryParams.status" placeholder="请选择服务状态" clearable style="width: 130px">
-          <el-option label="待执行" value="0" />
-          <el-option label="进行中" value="1" />
-          <el-option label="已完成" value="2" />
-          <el-option label="已取消" value="3" />
-          <el-option label="已暂停" value="4" />
+          <el-option label="待执行" :value="0" />
+          <el-option label="已执行" :value="1" />
+          <el-option label="已取消" :value="2" />
+          <el-option label="执行中" :value="3" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -46,10 +45,10 @@
     <el-table v-loading="loading" :data="listData" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="序号" width="60" align="center" prop="id" />
-      <el-table-column label="老人姓名" prop="oldPeopleName" />
+      <el-table-column label="老人姓名" prop="elderName" />
       <el-table-column label="服务项目" prop="projectName" />
-      <el-table-column label="服务时间" prop="serveTime" width="180" />
-      <el-table-column label="服务时长(分钟)" prop="duration" width="120" />
+      <el-table-column label="计划日期" prop="planDate" width="120" />
+      <el-table-column label="计划时间" prop="planTime" width="100" />
       <el-table-column label="服务状态" width="100" align="center">
         <template #default="scope">
           <el-tag :type="getStatusType(scope.row.status)">
@@ -57,17 +56,17 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="服务人员" prop="servePersonName" />
+      <el-table-column label="护理员" prop="nurseName" />
+      <el-table-column label="执行人" prop="executeBy" />
       <el-table-column label="备注" prop="remark" />
       <el-table-column label="创建时间" prop="createTime" width="180" />
       <el-table-column label="操作" width="250" align="center">
         <template #default="scope">
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)">修改</el-button>
           <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)">删除</el-button>
-          <el-button v-if="scope.row.status === '0'" link type="success" @click="handleStart(scope.row)">开始</el-button>
-          <el-button v-if="scope.row.status === '1'" link type="primary" @click="handleComplete(scope.row)">完成</el-button>
-          <el-button v-if="scope.row.status === '0' || scope.row.status === '1'" link type="warning" @click="handlePause(scope.row)">暂停</el-button>
-          <el-button v-if="scope.row.status === '4'" link type="success" @click="handleResume(scope.row)">恢复</el-button>
+          <el-button v-if="scope.row.status === 0" link type="success" @click="handleStart(scope.row)">开始</el-button>
+          <el-button v-if="scope.row.status === 3" link type="primary" @click="handleComplete(scope.row)">完成</el-button>
+          <el-button v-if="scope.row.status === 0 || scope.row.status === 3" link type="warning" @click="handleCancel(scope.row)">取消</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -76,8 +75,8 @@
 
     <el-dialog v-model="open" title="临时服务排班" width="600px" append-to-body>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="老人姓名" prop="oldPeopleId">
-          <el-select v-model="form.oldPeopleId" placeholder="请选择老人" style="width: 100%">
+        <el-form-item label="老人姓名" prop="elderId">
+          <el-select v-model="form.elderId" placeholder="请选择老人" style="width: 100%">
             <el-option v-for="item in oldPeopleOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
@@ -86,14 +85,14 @@
             <el-option v-for="item in projectOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="服务时间" prop="serveTime">
-          <el-date-picker v-model="form.serveTime" type="datetime" placeholder="请选择服务时间" style="width: 100%" />
+        <el-form-item label="计划日期" prop="planDate">
+          <el-date-picker v-model="form.planDate" type="date" placeholder="请选择计划日期" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="服务时长(分钟)" prop="duration">
-          <el-input-number v-model="form.duration" :min="1" :max="1440" placeholder="请输入服务时长" />
+        <el-form-item label="计划时间" prop="planTime">
+          <el-input v-model="form.planTime" placeholder="如：08:00-09:00" />
         </el-form-item>
-        <el-form-item label="服务人员" prop="servePersonId">
-          <el-input v-model="form.servePersonId" placeholder="请输入服务人员ID" />
+        <el-form-item label="护理员" prop="nurseId">
+          <el-input v-model="form.nurseId" placeholder="请输入护理员ID" />
         </el-form-item>
         <el-form-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" :rows="3" placeholder="请输入备注" />
@@ -114,7 +113,6 @@ import { listServeArrange, getServeArrange, delServeArrange, addServeArrange, up
 import { listElderPageQuery } from '@/api/nursing/elder'
 import { listProject } from '@/api/nursing/project'
 import Pagination from '@/components/Pagination'
-import { getDictLabel, getDictTagType, useNursingDict } from '@/utils/nursingDict'
 
 const loading = ref(false)
 const open = ref(false)
@@ -127,47 +125,51 @@ const formRef = ref(null)
 const oldPeopleOptions = ref([])
 const projectOptions = ref([])
 
-const nursingDict = useNursingDict('serve_status')
-
 const data = reactive({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
-    oldPeopleName: null,
+    elderName: null,
     projectId: null,
     status: null
   },
   form: {
     id: null,
-    oldPeopleId: null,
+    elderId: null,
     projectId: null,
-    serveTime: null,
-    duration: 30,
-    servePersonId: null,
-    status: '0',
+    planDate: null,
+    planTime: null,
+    nurseId: null,
+    status: 0,
     remark: null
   },
   rules: {
-    oldPeopleId: [
+    elderId: [
       { required: true, message: '老人不能为空', trigger: 'change' }
     ],
     projectId: [
       { required: true, message: '服务项目不能为空', trigger: 'change' }
     ],
-    serveTime: [
-      { required: true, message: '服务时间不能为空', trigger: 'change' }
+    planDate: [
+      { required: true, message: '计划日期不能为空', trigger: 'change' }
+    ],
+    planTime: [
+      { required: true, message: '计划时间不能为空', trigger: 'blur' }
     ]
   }
 })
 
 const { queryParams, form, rules } = toRefs(data)
 
+// 状态映射：0:待执行, 1:已执行, 2:已取消, 3:执行中
 function getStatusType(status) {
-  return getDictTagType('serve_status', status)
+  const map = { 0: 'info', 1: 'success', 2: 'danger', 3: 'warning' }
+  return map[status] || 'info'
 }
 
 function getStatusLabel(status) {
-  return getDictLabel('serve_status', status)
+  const map = { 0: '待执行', 1: '已执行', 2: '已取消', 3: '执行中' }
+  return map[status] || '未知'
 }
 
 function getList() {
@@ -188,7 +190,7 @@ function loadOptions() {
   })
   listProject({ pageSize: 100 }).then(response => {
     projectOptions.value = response.rows.map(item => ({
-      label: item.projectName,
+      label: item.name,
       value: item.id
     }))
   })
@@ -197,12 +199,12 @@ function loadOptions() {
 function reset() {
   form.value = {
     id: null,
-    oldPeopleId: null,
+    elderId: null,
     projectId: null,
-    serveTime: null,
-    duration: 30,
-    servePersonId: null,
-    status: '0',
+    planDate: null,
+    planTime: null,
+    nurseId: null,
+    status: 0,
     remark: null
   }
   if (formRef.value) formRef.value.resetFields()
@@ -212,7 +214,7 @@ function resetQuery() {
   queryParams.value = {
     pageNum: 1,
     pageSize: 10,
-    oldPeopleName: null,
+    elderName: null,
     projectId: null,
     status: null
   }
@@ -268,7 +270,7 @@ function handleStart(row) {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    updateServeArrange({ ...row, status: '1' }).then(() => {
+    updateServeArrange({ ...row, status: 3 }).then(() => {
       ElMessage.success('服务已开始')
       getList()
     }).catch(() => {
@@ -283,7 +285,7 @@ function handleComplete(row) {
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    updateServeArrange({ ...row, status: '2' }).then(() => {
+    updateServeArrange({ ...row, status: 1 }).then(() => {
       ElMessage.success('服务已完成')
       getList()
     }).catch(() => {
@@ -292,29 +294,14 @@ function handleComplete(row) {
   })
 }
 
-function handlePause(row) {
-  ElMessageBox.confirm('确定要暂停该服务吗？', '提示', {
+function handleCancel(row) {
+  ElMessageBox.confirm('确定要取消该服务吗？', '提示', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    updateServeArrange({ ...row, status: '4' }).then(() => {
-      ElMessage.success('服务已暂停')
-      getList()
-    }).catch(() => {
-      ElMessage.error('操作失败')
-    })
-  })
-}
-
-function handleResume(row) {
-  ElMessageBox.confirm('确定要恢复该服务吗？', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    updateServeArrange({ ...row, status: '0' }).then(() => {
-      ElMessage.success('服务已恢复')
+    updateServeArrange({ ...row, status: 2 }).then(() => {
+      ElMessage.success('服务已取消')
       getList()
     }).catch(() => {
       ElMessage.error('操作失败')

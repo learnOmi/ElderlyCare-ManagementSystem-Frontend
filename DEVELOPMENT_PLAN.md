@@ -518,6 +518,7 @@ checkIn/
 | M7 - 功能补齐与联动 | 2026-06-30 | 设备-床位绑定 + 入住床位联动 + 合同签署/终止 + 预约状态流转 + 健康评估-入住联动 + 老人详情真实数据 + 统一排班状态体系 + 冗余代码清理 | ✅ 已完成 |
 | M8 - 数据真实性改造 | 2026-07-01 | 工作台API对接 + 数据大屏API对接 + 智能床位实时数据 + 设备实时状态更新 | ✅ 已完成 |
 | M9 - 架构优化 | 2026-07-01 | 菜单结构重组 + 字典系统统一 + isEmergency类型修复 + 图片上传改造 | ✅ 已完成 |
+| M10 - 前后端字段对齐与Bug修复 | 2026-07-02 | 字段名称对齐 + 状态值统一 + 接口路径修正 + 下拉框数据修复 + 运行时Bug修复 | ✅ 已完成 |
 
 ### 7.2 验收 checklist
 
@@ -902,6 +903,83 @@ checkIn/
 
 ---
 
+### 9.6 第十阶段（P10）— 前后端字段对齐与Bug修复
+
+**目标**: 参考 API_ALIGNMENT_REPORT.md 和 API_ALIGNMENT_PLAN.md，完成前端字段与后端的全面对齐，修复运行时发现的各类 Bug
+
+**已完成内容**:
+
+1. **字段名称统一对齐** ✅
+   - **床位模块** (`bed/index.vue`)：`bedNumber` → `bedNo`，表格列、表单、查询参数全面对齐
+   - **预约模块** (`reservation/index.vue`)：`mobile` → `phone`，`type` → `reservationType`，提交时进行字段映射
+   - **合同模块** (`contract/index.vue`)：`oldPeopleId` → `elderId`，`oldPeopleName` → `elderName`，`amount` → `totalAmount`
+   - **护理排班** (`arrange/index.vue`)：`nursingName` → `nurseName`，`bedNumber` → `bedNo`
+   - **告警数据** (`alertData/index.vue`)：`alertLevel` → `level`，`handleStatus` → `status`，`bedNumber` → `bedName`
+
+2. **状态值与后端对齐** ✅
+   - **入住申请** (`checkIn/index.vue`)：状态值修正为 0=待审核, 1=已审核, 2=已入住, 3=已退住, 4=已拒绝
+   - **护理排班** (`arrange/index.vue`)：状态值修正为 0=待执行, 1=已执行, 2=已取消, 3=执行中
+   - **设备类型** (`device/index.vue`)：类型值修正为 0=智能床, 1=呼叫器, 2=监测设备, 3=其他
+   - **字典更新** (`nursingDict.js`)：预约状态、告警类型、告警状态、设备类型等字典值与后端定义一致
+
+3. **接口路径修正** ✅
+   - **仪表盘** (`dashboard.js`)：`/nursing/dashboard/stats` → `/nursing/dashboard/stat`，`checkInTrend` → `trend`，`elderRankDistribution` → `pie`，`elderAgeDistribution` → `bar`
+   - **护理排班** (`arrange.js`)：`/nursing/arrange/` → `/nursing/nursingPlan/`
+   - **告警数据** (`alertData.js`)：`/nursing/alertData/` → `/nursing/elderAlert/`
+
+4. **下拉框数据源与字段修复** ✅
+   - **房型管理** (`roomType/index.vue`)：从系统字典改为调用 `/nursing/roomType/listAll` API，字段 `roomTypeName` → `name`，`facilityDesc` → `description`，`status` 值修正（0=禁用, 1=启用）
+   - **房间管理** (`room/index.vue`)：改用 `listRoomTypeAll` 接口，`item.roomTypeName` → `item.name`
+   - **床位管理** (`bed/index.vue`)：改用 `listRoomTypeAll` 接口，`item.roomTypeName` → `item.name`
+   - **楼层管理** (`floor/index.vue`)：改用 `listRoomTypeAll` 接口，`item.roomTypeName` → `item.name`
+   - **服务老人** (`serveOldPeople/index.vue`)：`item.levelName` → `item.name`（对齐 NursingLevel.name）
+   - **合同管理** (`contract/index.vue`)：`item.levelName` → `item.name`
+   - **护理计划** (`plan/index.vue`)：`item.levelName` → `item.name`
+   - **服务排班** (`serveArrange/index.vue`)：`item.projectName` → `item.name`（对齐 NursingProject.name）
+
+5. **管理页面字段全面对齐** ✅
+   - **护理等级** (`level/index.vue`)：`levelName` → `name`，移除 `levelCode`/`sortOrder`，新增 `fee`，`status` 值修正（0=禁用, 1=启用）
+   - **护理项目** (`project/index.vue`)：`projectName` → `name`，移除 `serveType`/`duration`，`sortOrder` → `orderNo`，新增 `unit`，`description` → `nursingRequirement`，`status` 值修正（0=禁用, 1=启用）
+
+6. **运行时Bug修复** ✅
+   - **Family.vue 语法错误**：修复 `handleEmergencyChange` 函数括号不匹配导致的 `Unexpected token` 编译错误
+   - **roomTypeOptions 未定义**：房型管理 dialog 下拉框引用未定义变量，添加 `roomTypeOptions` computed 属性
+   - **multiple 未定义**：device/alertData/alertRule 三个页面删除按钮 `:disabled="multiple"` 缺少变量定义，补充 `multiple` ref 和 `handleSelectionChange` 更新逻辑
+   - **Dashboard KeepAlive 生命周期**：TopPanel/MiddleChart/RankList 子组件添加 `onActivated`/`onDeactivated`，解决缓存页面图表不刷新问题
+   - **RankList 空数据报错**：待办列表数据含 null 元素导致 `item.type` 报错，添加 `.filter(item => item)` 过滤
+   - **request.js CanceledError**：请求取消管理器的 CanceledError 仍走 `Promise.reject` 导致未捕获错误，改为返回永不 resolve 的 Promise 静默处理
+
+**修改文件**:
+| 文件 | 变更说明 |
+|------|---------|
+| `src/views/nursing/bed/index.vue` | bedNumber → bedNo，房型下拉框字段修正 |
+| `src/views/nursing/reservation/index.vue` | mobile → phone，type → reservationType |
+| `src/views/nursing/contract/index.vue` | oldPeopleId/Name → elderId/Name，amount → totalAmount，levelName → name |
+| `src/views/nursing/arrange/index.vue` | nursingName → nurseName，状态值修正，接口路径修正 |
+| `src/views/nursing/alertData/index.vue` | alertLevel → level，handleStatus → status，multiple 修复 |
+| `src/views/nursing/checkIn/index.vue` | 入住状态值与显示修正 |
+| `src/views/nursing/roomType/index.vue` | 改用 listRoomTypeAll API，字段全面对齐 |
+| `src/views/nursing/room/index.vue` | 房型下拉框字段修正，改用 listRoomTypeAll |
+| `src/views/nursing/floor/index.vue` | 房型下拉框字段修正，改用 listRoomTypeAll |
+| `src/views/nursing/level/index.vue` | 字段全面对齐 NursingLevel 实体 |
+| `src/views/nursing/project/index.vue` | 字段全面对齐 NursingProject 实体 |
+| `src/views/nursing/serveOldPeople/index.vue` | 服务等级下拉框 levelName → name |
+| `src/views/nursing/serveArrange/index.vue` | 服务项目下拉框 projectName → name |
+| `src/views/nursing/device/index.vue` | 设备类型值修正，multiple 变量修复 |
+| `src/views/nursing/alertRule/index.vue` | multiple 变量修复 |
+| `src/views/nursing/checkIn/components/Family.vue` | 语法错误修复 |
+| `src/api/nursing/dashboard.js` | 接口路径修正 |
+| `src/api/nursing/arrange.js` | 接口路径修正 |
+| `src/api/nursing/alertData.js` | 接口路径与名称修正 |
+| `src/api/nursing/roomType.js` | 新增 listRoomTypeAll 接口 |
+| `src/utils/nursingDict.js` | 字典值与后端对齐 |
+| `src/utils/request.js` | CanceledError 静默处理修复 |
+| `src/views/dashboard/components/TopPanel.vue` | KeepAlive 生命周期钩子 |
+| `src/views/dashboard/components/MiddleChart.vue` | KeepAlive 生命周期钩子 |
+| `src/views/dashboard/components/RankList.vue` | KeepAlive 生命周期钩子 + null 数据过滤 |
+
+---
+
 ## 十、附录
 
 ### 10.1 参考资源
@@ -934,6 +1012,6 @@ checkIn/
 ---
 
 **编制日期**：2026-06-26
-**最后更新**：2026-06-30
-**版本**：v9.0（M7 功能补齐与联动已完成）
-**状态**：七大阶段已完成，M8/M9 待规划
+**最后更新**：2026-07-02
+**版本**：v10.0（M10 前后端字段对齐与Bug修复已完成）
+**状态**：十大阶段已全部完成

@@ -1,17 +1,38 @@
 import request from '@/utils/request'
 
-export function getDashboardStats() {
+export function getDashboardStat() {
   return request({
-    url: '/nursing/dashboard/stats',
+    url: '/nursing/dashboard/stat',
     method: 'get'
   })
 }
 
-export function getCheckInTrend(query) {
+export function getTrend(query) {
   return request({
-    url: '/nursing/dashboard/checkInTrend',
+    url: '/nursing/dashboard/trend',
     method: 'get',
     params: query
+  })
+}
+
+export function getPie() {
+  return request({
+    url: '/nursing/dashboard/pie',
+    method: 'get'
+  })
+}
+
+export function getBar() {
+  return request({
+    url: '/nursing/dashboard/bar',
+    method: 'get'
+  })
+}
+
+export function getRadar() {
+  return request({
+    url: '/nursing/dashboard/radar',
+    method: 'get'
   })
 }
 
@@ -28,20 +49,6 @@ export function getIncomeTrend(query) {
     url: '/nursing/dashboard/incomeTrend',
     method: 'get',
     params: query
-  })
-}
-
-export function getElderRankDistribution() {
-  return request({
-    url: '/nursing/dashboard/elderRankDistribution',
-    method: 'get'
-  })
-}
-
-export function getElderAgeDistribution() {
-  return request({
-    url: '/nursing/dashboard/elderAgeDistribution',
-    method: 'get'
   })
 }
 

@@ -17,11 +17,10 @@
       </el-form-item>
       <el-form-item label="设备类型" prop="deviceType">
         <el-select v-model="queryParams.deviceType" placeholder="请选择设备类型" clearable style="width: 150px">
-          <el-option label="智能床垫" value="0" />
-          <el-option label="智能手环" value="1" />
-          <el-option label="智能摄像头" value="2" />
-          <el-option label="智能呼叫器" value="3" />
-          <el-option label="其他设备" value="4" />
+          <el-option label="智能床" value="0" />
+          <el-option label="呼叫器" value="1" />
+          <el-option label="监测设备" value="2" />
+          <el-option label="其他" value="3" />
         </el-select>
       </el-form-item>
       <el-form-item label="绑定状态" prop="bindStatus">
@@ -148,11 +147,10 @@
         </el-form-item>
         <el-form-item label="设备类型" prop="deviceType">
           <el-select v-model="form.deviceType" placeholder="请选择设备类型" style="width: 100%">
-            <el-option label="智能床垫" value="0" />
-            <el-option label="智能手环" value="1" />
-            <el-option label="智能摄像头" value="2" />
-            <el-option label="智能呼叫器" value="3" />
-            <el-option label="其他设备" value="4" />
+            <el-option label="智能床" value="0" />
+            <el-option label="呼叫器" value="1" />
+            <el-option label="监测设备" value="2" />
+            <el-option label="其他" value="3" />
           </el-select>
         </el-form-item>
         <el-form-item label="设备描述" prop="description">
@@ -213,22 +211,21 @@ const queryRef = ref(null)
 const formRef = ref(null)
 const bindRef = ref(null)
 const viewData = ref({})
+const multiple = ref(true)
 let onlineTimer = null
 
 const deviceTypeLabels = {
-  '0': '智能床垫',
-  '1': '智能手环',
-  '2': '智能摄像头',
-  '3': '智能呼叫器',
-  '4': '其他设备'
+  '0': '智能床',
+  '1': '呼叫器',
+  '2': '监测设备',
+  '3': '其他'
 }
 
 const deviceTypeTags = {
   '0': 'primary',
   '1': 'success',
   '2': 'warning',
-  '3': 'info',
-  '4': 'danger'
+  '3': 'info'
 }
 
 function getDeviceTypeLabel(type) {
@@ -371,6 +368,7 @@ function submitForm() {
 
 function handleSelectionChange(selection) {
   ids.value = selection.map(item => item.id)
+  multiple.value = !selection.length
 }
 
 function handleBindBed(row) {

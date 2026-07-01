@@ -1,6 +1,5 @@
 import request from '@/utils/request'
 
-// 查询预警数据列表
 export function listAlertData(query) {
   return request({
     url: '/nursing/alertData/list',
@@ -9,7 +8,6 @@ export function listAlertData(query) {
   })
 }
 
-// 查询预警数据详情
 export function getAlertData(id) {
   return request({
     url: '/nursing/alertData/' + id,
@@ -17,16 +15,14 @@ export function getAlertData(id) {
   })
 }
 
-// 处理预警
-export function handleAlert(data) {
+export function handleAlert(id, data) {
   return request({
-    url: '/nursing/alertData/handle',
+    url: '/nursing/alertData/handle/' + id,
     method: 'put',
     data: data
   })
 }
 
-// 批量处理预警
 export function batchHandleAlert(ids, handleResult) {
   return request({
     url: '/nursing/alertData/batchHandle',
@@ -35,7 +31,6 @@ export function batchHandleAlert(ids, handleResult) {
   })
 }
 
-// 获取未处理预警数量
 export function getUnhandleCount() {
   return request({
     url: '/nursing/alertData/unhandleCount',

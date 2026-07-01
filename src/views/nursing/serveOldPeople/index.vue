@@ -1,16 +1,25 @@
 <template>
   <div class="app-container">
+    <el-alert
+      title="服务老人管理：为老人配置护理等级和护理计划"
+      type="info"
+      description="管理老人的护理服务配置，包括护理等级和护理计划的分配。"
+      :closable="false"
+      show-icon
+      class="mb12"
+    />
+
     <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="100px">
-      <el-form-item label="老人姓名" prop="oldPeopleName">
-        <el-input v-model="queryParams.oldPeopleName" placeholder="请输入老人姓名" clearable style="width: 200px" @keyup.enter="handleQuery" />
+      <el-form-item label="老人姓名" prop="name">
+        <el-input v-model="queryParams.name" placeholder="请输入老人姓名" clearable style="width: 200px" @keyup.enter="handleQuery" />
       </el-form-item>
-      <el-form-item label="服务等级" prop="levelId">
-        <el-select v-model="queryParams.levelId" placeholder="请选择服务等级" clearable style="width: 150px">
+      <el-form-item label="护理等级" prop="levelId">
+        <el-select v-model="queryParams.levelId" placeholder="请选择护理等级" clearable style="width: 150px">
           <el-option v-for="item in levelOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
-      <el-form-item label="服务计划" prop="planId">
-        <el-select v-model="queryParams.planId" placeholder="请选择服务计划" clearable style="width: 150px">
+      <el-form-item label="护理计划" prop="planId">
+        <el-select v-model="queryParams.planId" placeholder="请选择护理计划" clearable style="width: 150px">
           <el-option v-for="item in planOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </el-form-item>
@@ -32,11 +41,16 @@
     <el-table v-loading="loading" :data="listData" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="序号" width="60" align="center" prop="id" />
-      <el-table-column label="老人姓名" prop="oldPeopleName" />
-      <el-table-column label="服务等级" prop="levelName" />
-      <el-table-column label="服务计划" prop="planName" />
-      <el-table-column label="开始日期" prop="startDate" width="140" />
-      <el-table-column label="结束日期" prop="endDate" width="140" />
+      <el-table-column label="老人姓名" prop="name" />
+      <el-table-column label="护理等级" prop="levelName" />
+      <el-table-column label="护理计划" prop="planName" />
+      <el-table-column label="入住状态" width="100" align="center">
+        <template #default="scope">
+          <el-tag :type="scope.row.checkInStatus === 1 ? 'success' : 'info'">
+            {{ scope.row.checkInStatus === 1 ? '已入住' : scope.row.checkInStatus === 2 ? '已退住' : '未入住' }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="备注" prop="remark" />
       <el-table-column label="创建时间" prop="createTime" width="180" />
       <el-table-column label="操作" width="150" align="center">
@@ -51,26 +65,18 @@
 
     <el-dialog v-model="open" title="服务老人管理" width="600px" append-to-body>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="老人姓名" prop="oldPeopleId">
-          <el-select v-model="form.oldPeopleId" placeholder="请选择老人" style="width: 100%">
-            <el-option v-for="item in oldPeopleOptions" :key="item.value" :label="item.label" :value="item.value" />
-          </el-select>
+        <el-form-item label="老人姓名" prop="name">
+          <el-input v-model="form.name" placeholder="请输入老人姓名" />
         </el-form-item>
-        <el-form-item label="服务等级" prop="levelId">
-          <el-select v-model="form.levelId" placeholder="请选择服务等级" style="width: 100%">
+        <el-form-item label="护理等级" prop="levelId">
+          <el-select v-model="form.levelId" placeholder="请选择护理等级" style="width: 100%">
             <el-option v-for="item in levelOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item label="服务计划" prop="planId">
-          <el-select v-model="form.planId" placeholder="请选择服务计划" style="width: 100%">
+        <el-form-item label="护理计划" prop="planId">
+          <el-select v-model="form.planId" placeholder="请选择护理计划" style="width: 100%">
             <el-option v-for="item in planOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
-        </el-form-item>
-        <el-form-item label="开始日期" prop="startDate">
-          <el-date-picker v-model="form.startDate" type="date" placeholder="请选择开始日期" style="width: 100%" />
-        </el-form-item>
-        <el-form-item label="结束日期" prop="endDate">
-          <el-date-picker v-model="form.endDate" type="date" placeholder="请选择结束日期" style="width: 100%" />
         </el-form-item>
         <el-form-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" />
@@ -88,7 +94,6 @@
 import { ref, reactive, toRefs, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listServeOldPeople, getServeOldPeople, delServeOldPeople, addServeOldPeople, updateServeOldPeople } from '@/api/nursing/serveOldPeople'
-import { listElderPageQuery } from '@/api/nursing/elder'
 import { listLevel } from '@/api/nursing/level'
 import { listPlan } from '@/api/nursing/plan'
 import Pagination from '@/components/Pagination'
@@ -101,7 +106,6 @@ const listData = ref([])
 const total = ref(0)
 const queryRef = ref(null)
 const formRef = ref(null)
-const oldPeopleOptions = ref([])
 const levelOptions = ref([])
 const planOptions = ref([])
 
@@ -109,34 +113,26 @@ const data = reactive({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
-    oldPeopleName: null,
+    name: null,
     levelId: null,
     planId: null
   },
   form: {
     id: null,
-    oldPeopleId: null,
+    name: null,
     levelId: null,
     planId: null,
-    startDate: null,
-    endDate: null,
     remark: null
   },
   rules: {
-    oldPeopleId: [
-      { required: true, message: '老人不能为空', trigger: 'change' }
+    name: [
+      { required: true, message: '老人姓名不能为空', trigger: 'blur' }
     ],
     levelId: [
-      { required: true, message: '服务等级不能为空', trigger: 'change' }
+      { required: true, message: '护理等级不能为空', trigger: 'change' }
     ],
     planId: [
-      { required: true, message: '服务计划不能为空', trigger: 'change' }
-    ],
-    startDate: [
-      { required: true, message: '开始日期不能为空', trigger: 'change' }
-    ],
-    endDate: [
-      { required: true, message: '结束日期不能为空', trigger: 'change' }
+      { required: true, message: '护理计划不能为空', trigger: 'change' }
     ]
   }
 })
@@ -153,15 +149,9 @@ function getList() {
 }
 
 function loadOptions() {
-  listElderPageQuery({ pageSize: 200 }).then(response => {
-    oldPeopleOptions.value = response.rows.map(item => ({
-      label: item.name,
-      value: item.id
-    }))
-  })
   listLevel({ pageSize: 100 }).then(response => {
     levelOptions.value = response.rows.map(item => ({
-      label: item.levelName,
+      label: item.name,
       value: item.id
     }))
   })
@@ -176,11 +166,9 @@ function loadOptions() {
 function reset() {
   form.value = {
     id: null,
-    oldPeopleId: null,
+    name: null,
     levelId: null,
     planId: null,
-    startDate: null,
-    endDate: null,
     remark: null
   }
   if (formRef.value) formRef.value.resetFields()
@@ -190,7 +178,7 @@ function resetQuery() {
   queryParams.value = {
     pageNum: 1,
     pageSize: 10,
-    oldPeopleName: null,
+    name: null,
     levelId: null,
     planId: null
   }

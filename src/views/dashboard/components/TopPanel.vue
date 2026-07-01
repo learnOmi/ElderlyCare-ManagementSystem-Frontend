@@ -42,7 +42,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, nextTick, computed } from 'vue'
+import { ref, onMounted, onUnmounted, onActivated, onDeactivated, nextTick, computed } from 'vue'
 import * as echarts from 'echarts/core'
 import { TooltipComponent } from 'echarts/components'
 import { PieChart } from 'echarts/charts'
@@ -50,7 +50,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { UserFilled } from '@element-plus/icons-vue'
 import { getPieChartOption } from '../chartUtils'
 import useUserStore from '@/store/modules/user'
-import { getDashboardStats } from '@/api/nursing/dashboard'
+import { getDashboardStat } from '@/api/nursing/dashboard'
 
 // 注册 ECharts 组件
 echarts.use([TooltipComponent, PieChart, CanvasRenderer])
@@ -77,7 +77,7 @@ const statCards = ref([
 
 // 获取统计数据
 function loadStats() {
-  getDashboardStats().then(response => {
+  getDashboardStat().then(response => {
     const data = response.data || {}
     statCards.value = [
       {
@@ -102,31 +102,41 @@ function loadStats() {
       }
     ]
     nextTick(() => {
-      chartInstances.value.forEach((chart, index) => {
-        if (chart) {
-          const card = statCards.value[index]
-          chart.setOption(getPieChartOption(card.data, card.unit, card.title, card.colors), true)
-        }
-      })
+      updateCharts()
     })
   }).catch(() => {})
+}
+
+function initCharts() {
+  chartInstances.value.forEach((chart, index) => {
+    if (chart) {
+      chart.dispose()
+      chartInstances.value[index] = null
+    }
+  })
+}
+
+function updateCharts() {
+  chartInstances.value.forEach((chart, index) => {
+    if (chart) {
+      const card = statCards.value[index]
+      chart.setOption(getPieChartOption(card.data, card.unit, card.title, card.colors), true)
+    }
+  })
 }
 
 // 设置图表 ref
 function setChartRef(el, index) {
   if (el) {
     nextTick(() => {
-      initChart(el, index)
+      if (!chartInstances.value[index]) {
+        const card = statCards.value[index]
+        const chart = echarts.init(el)
+        chart.setOption(getPieChartOption(card.data, card.unit, card.title, card.colors))
+        chartInstances.value[index] = chart
+      }
     })
   }
-}
-
-// 初始化单个图表
-function initChart(dom, index) {
-  const card = statCards.value[index]
-  const chart = echarts.init(dom)
-  chart.setOption(getPieChartOption(card.data, card.unit, card.title, card.colors))
-  chartInstances.value[index] = chart
 }
 
 // 窗口 resize 处理
@@ -146,6 +156,14 @@ onUnmounted(() => {
   chartInstances.value.forEach(chart => {
     chart && chart.dispose()
   })
+})
+
+onActivated(() => {
+  loadStats()
+})
+
+onDeactivated(() => {
+  initCharts()
 })
 </script>
 

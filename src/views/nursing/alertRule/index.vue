@@ -170,6 +170,7 @@ const open = ref(false)
 const viewVisible = ref(false)
 const title = ref('')
 const ids = ref([])
+const multiple = ref(true)
 const listData = ref([])
 const total = ref(0)
 const queryRef = ref(null)
@@ -362,6 +363,7 @@ function submitForm() {
 
 function handleSelectionChange(selection) {
   ids.value = selection.map(item => item.id)
+  multiple.value = !selection.length
 }
 
 onMounted(() => {

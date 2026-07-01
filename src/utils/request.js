@@ -150,7 +150,7 @@ service.interceptors.response.use(res => {
   error => {
     // 静默处理被取消的请求（新请求已替换旧请求，无需报错）
     if (error.name === 'CanceledError' || error.name === 'AbortError') {
-      return Promise.reject(error)
+      return new Promise(() => {})
     }
     // 请求完成后从 pending 队列中移除（错误路径也需要清理）
     if (error.config) {

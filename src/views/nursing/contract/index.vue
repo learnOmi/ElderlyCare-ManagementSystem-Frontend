@@ -4,8 +4,8 @@
       <el-form-item label="合同编号" prop="contractNo">
         <el-input v-model="queryParams.contractNo" placeholder="请输入合同编号" clearable style="width: 240px" @keyup.enter="handleQuery" />
       </el-form-item>
-      <el-form-item label="老人姓名" prop="oldPeopleName">
-        <el-input v-model="queryParams.oldPeopleName" placeholder="请输入老人姓名" clearable style="width: 180px" @keyup.enter="handleQuery" />
+      <el-form-item label="老人姓名" prop="elderName">
+        <el-input v-model="queryParams.elderName" placeholder="请输入老人姓名" clearable style="width: 180px" @keyup.enter="handleQuery" />
       </el-form-item>
       <el-form-item label="合同状态" prop="status">
         <el-select v-model="queryParams.status" placeholder="请选择合同状态" clearable style="width: 150px">
@@ -37,7 +37,7 @@
       <el-table-column label="序号" width="60" align="center" prop="id" />
       <el-table-column label="合同编号" prop="contractNo" />
       <el-table-column label="合同名称" prop="contractName" />
-      <el-table-column label="老人姓名" prop="oldPeopleName" />
+      <el-table-column label="老人姓名" prop="elderName" />
       <el-table-column label="服务等级" prop="levelName" />
       <el-table-column label="合同金额" prop="amount" />
       <el-table-column label="开始日期" prop="startDate" width="140" />
@@ -71,8 +71,8 @@
         <el-form-item label="合同名称" prop="contractName">
           <el-input v-model="form.contractName" placeholder="请输入合同名称" />
         </el-form-item>
-        <el-form-item label="老人姓名" prop="oldPeopleId">
-          <el-select v-model="form.oldPeopleId" placeholder="请选择老人" style="width: 100%">
+        <el-form-item label="老人姓名" prop="elderId">
+          <el-select v-model="form.elderId" placeholder="请选择老人" style="width: 100%">
             <el-option v-for="item in oldPeopleOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
@@ -107,7 +107,7 @@
       <el-descriptions :model="detailData" border label-width="120px">
         <el-descriptions-item label="合同编号">{{ detailData.contractNo }}</el-descriptions-item>
         <el-descriptions-item label="合同名称">{{ detailData.contractName }}</el-descriptions-item>
-        <el-descriptions-item label="老人姓名">{{ detailData.oldPeopleName }}</el-descriptions-item>
+        <el-descriptions-item label="老人姓名">{{ detailData.elderName }}</el-descriptions-item>
         <el-descriptions-item label="服务等级">{{ detailData.levelName }}</el-descriptions-item>
         <el-descriptions-item label="合同金额">{{ detailData.amount }}</el-descriptions-item>
         <el-descriptions-item label="开始日期">{{ detailData.startDate }}</el-descriptions-item>
@@ -182,14 +182,14 @@ const data = reactive({
     pageNum: 1,
     pageSize: 10,
     contractNo: null,
-    oldPeopleName: null,
+    elderName: null,
     status: null
   },
   form: {
     id: null,
     contractNo: null,
     contractName: null,
-    oldPeopleId: null,
+    elderId: null,
     levelId: null,
     amount: null,
     startDate: null,
@@ -211,7 +211,7 @@ const data = reactive({
     contractName: [
       { required: true, message: '合同名称不能为空', trigger: 'blur' }
     ],
-    oldPeopleId: [
+    elderId: [
       { required: true, message: '老人不能为空', trigger: 'change' }
     ],
     levelId: [
@@ -262,7 +262,7 @@ function loadOptions() {
   })
   listLevel({ pageSize: 100 }).then(response => {
     levelOptions.value = response.rows.map(item => ({
-      label: item.levelName,
+      label: item.name,
       value: item.id
     }))
   })
@@ -273,7 +273,7 @@ function reset() {
     id: null,
     contractNo: null,
     contractName: null,
-    oldPeopleId: null,
+    elderId: null,
     levelId: null,
     amount: null,
     startDate: null,
@@ -290,7 +290,7 @@ function resetQuery() {
     pageNum: 1,
     pageSize: 10,
     contractNo: null,
-    oldPeopleName: null,
+    elderName: null,
     status: null
   }
   getList()
@@ -391,8 +391,15 @@ function submitForm() {
   if (!formRef.value) return
   formRef.value.validate((valid) => {
     if (!valid) return
+    const submitData = { ...form.value }
+    submitData.totalAmount = form.value.amount
+    delete submitData.contractName
+    delete submitData.levelName
+    delete submitData.content
+    delete submitData.amount
+    
     if (form.value.id) {
-      updateContract(form.value).then(() => {
+      updateContract(submitData).then(() => {
         ElMessage.success('修改成功')
         open.value = false
         getList()
@@ -400,7 +407,7 @@ function submitForm() {
         ElMessage.error('修改失败')
       })
     } else {
-      addContract(form.value).then(() => {
+      addContract(submitData).then(() => {
         ElMessage.success('新增成功')
         open.value = false
         getList()
@@ -415,7 +422,10 @@ function submitRenew() {
   if (!renewRef.value) return
   renewRef.value.validate((valid) => {
     if (!valid) return
-    renewContract(currentContractId.value, renewForm.value).then(() => {
+    const renewData = { ...renewForm.value }
+    renewData.totalAmount = renewForm.value.amount
+    delete renewData.amount
+    renewContract(currentContractId.value, renewData).then(() => {
       ElMessage.success('续签成功')
       renewOpen.value = false
       getList()

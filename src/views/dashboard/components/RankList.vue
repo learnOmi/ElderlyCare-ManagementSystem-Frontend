@@ -62,7 +62,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, onActivated, onDeactivated, computed, nextTick } from 'vue'
 import * as echarts from 'echarts/core'
 import {
   TooltipComponent,
@@ -74,7 +74,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { ArrowRight } from '@element-plus/icons-vue'
 import { BACKLOG_TYPE_MAP } from '../constants'
 import { getElderRankChartOption, getElderAgeChartOption } from '../chartUtils'
-import { getElderRankDistribution, getElderAgeDistribution, getBacklogList } from '@/api/nursing/dashboard'
+import { getPie, getBar, getBacklogList } from '@/api/nursing/dashboard'
 
 // 注册 ECharts 组件
 echarts.use([
@@ -118,21 +118,15 @@ function handleResize() {
 // 加载数据
 function loadData() {
   Promise.all([
-    getElderRankDistribution(),
-    getElderAgeDistribution(),
+    getPie(),
+    getBar(),
     getBacklogList()
   ]).then(([rankRes, ageRes, backlogRes]) => {
     elderRankData.value = rankRes.data || [{ value: 0, name: '暂无数据' }]
     elderAgeData.value = ageRes.data || { man: [0, 0, 0, 0, 0], woman: [0, 0, 0, 0, 0] }
-    backlogData.value = backlogRes.data || []
-
+    backlogData.value = (backlogRes.data || []).filter(item => item)
     nextTick(() => {
-      if (rankChart) {
-        rankChart.setOption(getElderRankChartOption(elderRankData.value), true)
-      }
-      if (ageChart) {
-        ageChart.setOption(getElderAgeChartOption(elderAgeData.value), true)
-      }
+      updateCharts()
     })
   }).catch(() => {
     elderRankData.value = [{ value: 0, name: '暂无数据' }]
@@ -141,23 +135,57 @@ function loadData() {
   })
 }
 
+function initCharts() {
+  if (rankChartRef.value && !rankChart) {
+    rankChart = echarts.init(rankChartRef.value)
+  }
+  if (ageChartRef.value && !ageChart) {
+    ageChart = echarts.init(ageChartRef.value)
+  }
+}
+
+function disposeCharts() {
+  if (rankChart) {
+    rankChart.dispose()
+    rankChart = null
+  }
+  if (ageChart) {
+    ageChart.dispose()
+    ageChart = null
+  }
+}
+
+function updateCharts() {
+  if (rankChart) {
+    rankChart.setOption(getElderRankChartOption(elderRankData.value), true)
+  }
+  if (ageChart) {
+    ageChart.setOption(getElderAgeChartOption(elderAgeData.value), true)
+  }
+}
+
 onMounted(() => {
+  window.addEventListener('resize', handleResize)
   nextTick(() => {
-    if (rankChartRef.value) {
-      rankChart = echarts.init(rankChartRef.value)
-    }
-    if (ageChartRef.value) {
-      ageChart = echarts.init(ageChartRef.value)
-    }
+    initCharts()
     loadData()
   })
-  window.addEventListener('resize', handleResize)
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
-  rankChart && rankChart.dispose()
-  ageChart && ageChart.dispose()
+  disposeCharts()
+})
+
+onActivated(() => {
+  nextTick(() => {
+    initCharts()
+    loadData()
+  })
+})
+
+onDeactivated(() => {
+  disposeCharts()
 })
 </script>
 

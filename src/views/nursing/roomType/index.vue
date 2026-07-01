@@ -2,23 +2,13 @@
   <div class="app-container">
     <!-- 搜索表单 -->
     <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch" label-width="100px">
-      <el-form-item label="房型名称" prop="roomTypeName">
+      <el-form-item label="房型名称" prop="name">
         <el-input
-          v-model="queryParams.roomTypeName"
+          v-model="queryParams.name"
           placeholder="请输入房型名称"
           clearable
           @keyup.enter="handleQuery"
         />
-      </el-form-item>
-      <el-form-item label="房间类型" prop="roomType">
-        <el-select v-model="queryParams.roomType" placeholder="请选择房间类型" clearable>
-          <el-option
-            v-for="item in nursingDict.room_type.value"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
-        </el-select>
       </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
@@ -64,21 +54,16 @@
     <el-table v-loading="loading" :data="roomTypeList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="编号" align="center" prop="id" width="80" />
-      <el-table-column label="房型名称" align="center" prop="roomTypeName" />
-      <el-table-column label="房间类型" align="center" prop="roomType" width="100">
-        <template #default="scope">
-          {{ scope.row.roomTypeName }}
-        </template>
-      </el-table-column>
+      <el-table-column label="房型名称" align="center" prop="name" />
       <el-table-column label="单价(元/天)" align="center" prop="price" width="120" />
       <el-table-column label="床位数量" align="center" prop="bedCount" width="100" />
-      <el-table-column label="设施描述" align="center" prop="facilityDesc" show-overflow-tooltip />
+      <el-table-column label="房型描述" align="center" prop="description" show-overflow-tooltip />
       <el-table-column label="状态" align="center" prop="status" width="80">
         <template #default="scope">
           <el-switch
             v-model="scope.row.status"
-            active-value="0"
-            inactive-value="1"
+            active-value="1"
+            inactive-value="0"
             @change="handleStatusChange(scope.row)"
           />
         </template>
@@ -120,22 +105,10 @@
     <!-- 添加或修改房型对话框 -->
     <el-dialog :title="title" v-model="open" width="600px" append-to-body>
       <el-form ref="roomTypeRef" :model="form" :rules="rules" label-width="120px">
-        <el-form-item label="房型名称" prop="roomTypeName">
-          <el-input v-model="form.roomTypeName" placeholder="请输入房型名称" />
+        <el-form-item label="房型名称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入房型名称" />
         </el-form-item>
         <el-row>
-          <el-col :span="12">
-            <el-form-item label="房间类型" prop="roomType">
-              <el-select v-model="form.roomType" placeholder="请选择房间类型" style="width: 100%">
-                <el-option
-                  v-for="item in roomTypeOptions"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                />
-              </el-select>
-            </el-form-item>
-          </el-col>
           <el-col :span="12">
             <el-form-item label="床位数量" prop="bedCount">
               <el-input-number v-model="form.bedCount" :min="1" :max="20" style="width: 100%" />
@@ -160,8 +133,8 @@
             </el-form-item>
           </el-col>
         </el-row>
-        <el-form-item label="设施描述" prop="facilityDesc">
-          <el-input v-model="form.facilityDesc" type="textarea" :rows="3" placeholder="请输入设施描述" />
+        <el-form-item label="房型描述" prop="description">
+          <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入房型描述" />
         </el-form-item>
         <el-form-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" />
@@ -178,23 +151,35 @@
 </template>
 
 <script setup name="RoomType">
-import { ref, reactive, toRefs, getCurrentInstance, computed } from 'vue'
+import { ref, reactive, toRefs, getCurrentInstance } from 'vue'
 import {
   listRoomType,
   getRoomType,
   delRoomType,
   addRoomType,
-  updateRoomType
+  updateRoomType,
+  listRoomTypeAll
 } from '@/api/nursing/roomType'
-import { useNursingDict } from '@/utils/nursingDict'
 
 const { proxy } = getCurrentInstance()
 
-const nursingDict = useNursingDict('room_type')
 const statusOptions = [
   { label: '启用', value: '0' },
   { label: '停用', value: '1' }
 ]
+
+const roomTypeOptions = ref([])
+
+function loadRoomTypeOptions() {
+  listRoomTypeAll().then(response => {
+    roomTypeOptions.value = (response.data || []).map(item => ({
+      label: item.name,
+      value: String(item.id)
+    }))
+  }).catch(() => {
+    roomTypeOptions.value = []
+  })
+}
 
 // 列表数据
 const roomTypeList = ref([])
@@ -212,15 +197,11 @@ const data = reactive({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
-    roomTypeName: null,
-    roomType: null
+    name: null
   },
   rules: {
-    roomTypeName: [
+    name: [
       { required: true, message: '房型名称不能为空', trigger: 'blur' }
-    ],
-    roomType: [
-      { required: true, message: '请选择房间类型', trigger: 'change' }
     ],
     bedCount: [
       { required: true, message: '请输入床位数量', trigger: 'blur' }
@@ -258,12 +239,11 @@ function cancel() {
 function reset() {
   form.value = {
     id: null,
-    roomTypeName: null,
-    roomType: null,
+    name: null,
     price: null,
     bedCount: null,
-    facilityDesc: null,
-    status: '0',
+    description: null,
+    status: '1',
     remark: null
   }
   proxy.resetForm('roomTypeRef')
@@ -290,13 +270,13 @@ function handleSelectionChange(selection) {
 
 /** 状态修改 */
 function handleStatusChange(row) {
-  let text = row.status === '0' ? '启用' : '停用'
-  proxy.$modal.confirm('确认要' + text + '房型"' + row.roomTypeName + '"吗?').then(() => {
+  let text = row.status === '1' ? '启用' : '停用'
+  proxy.$modal.confirm('确认要' + text + '房型"' + row.name + '"吗?').then(() => {
     return updateRoomType({ id: row.id, status: row.status })
   }).then(() => {
     proxy.$modal.msgSuccess(text + '成功')
   }).catch(() => {
-    row.status = row.status === '0' ? '1' : '0'
+    row.status = row.status === '1' ? '0' : '1'
   })
 }
 
@@ -352,6 +332,7 @@ function handleDelete(row) {
 
 /** 初始化 */
 getList()
+loadRoomTypeOptions()
 </script>
 
 <style lang="scss" scoped>

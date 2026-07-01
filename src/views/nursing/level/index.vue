@@ -1,13 +1,13 @@
 <template>
   <div class="app-container">
     <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="100px">
-      <el-form-item label="等级名称" prop="levelName">
-        <el-input v-model="queryParams.levelName" placeholder="请输入等级名称" clearable style="width: 200px" @keyup.enter="handleQuery" />
+      <el-form-item label="等级名称" prop="name">
+        <el-input v-model="queryParams.name" placeholder="请输入等级名称" clearable style="width: 200px" @keyup.enter="handleQuery" />
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 120px">
-          <el-option label="启用" value="0" />
-          <el-option label="禁用" value="1" />
+          <el-option label="启用" value="1" />
+          <el-option label="禁用" value="0" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -28,13 +28,12 @@
     <el-table v-loading="loading" :data="listData" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="序号" width="60" align="center" prop="id" />
-      <el-table-column label="等级名称" prop="levelName" />
-      <el-table-column label="等级代码" prop="levelCode" />
-      <el-table-column label="等级描述" prop="description" />
-      <el-table-column label="排序" prop="sortOrder" width="80" />
+      <el-table-column label="等级名称" prop="name" />
+      <el-table-column label="护理费用" prop="fee" width="120" />
+      <el-table-column label="等级描述" prop="description" show-overflow-tooltip />
       <el-table-column label="状态" width="80" align="center">
         <template #default="scope">
-          <el-switch v-model="scope.row.status" @change="handleStatusChange(scope.row)" active-value="0" inactive-value="1" />
+          <el-switch v-model="scope.row.status" @change="handleStatusChange(scope.row)" active-value="1" inactive-value="0" />
         </template>
       </el-table-column>
       <el-table-column label="创建时间" prop="createTime" width="180" />
@@ -50,17 +49,14 @@
 
     <el-dialog v-model="open" title="服务等级管理" width="500px" append-to-body>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="等级名称" prop="levelName">
-          <el-input v-model="form.levelName" placeholder="请输入等级名称" />
+        <el-form-item label="等级名称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入等级名称" />
         </el-form-item>
-        <el-form-item label="等级代码" prop="levelCode">
-          <el-input v-model="form.levelCode" placeholder="请输入等级代码" />
+        <el-form-item label="护理费用" prop="fee">
+          <el-input-number v-model="form.fee" :min="0" :precision="2" placeholder="请输入护理费用" style="width: 100%" />
         </el-form-item>
         <el-form-item label="等级描述" prop="description">
           <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入等级描述" />
-        </el-form-item>
-        <el-form-item label="排序" prop="sortOrder">
-          <el-input-number v-model="form.sortOrder" :min="0" :max="999" placeholder="请输入排序" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -92,23 +88,19 @@ const data = reactive({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
-    levelName: null,
+    name: null,
     status: null
   },
   form: {
     id: null,
-    levelName: null,
-    levelCode: null,
+    name: null,
+    fee: null,
     description: null,
-    sortOrder: 0,
-    status: '0'
+    status: '1'
   },
   rules: {
-    levelName: [
+    name: [
       { required: true, message: '等级名称不能为空', trigger: 'blur' }
-    ],
-    levelCode: [
-      { required: true, message: '等级代码不能为空', trigger: 'blur' }
     ]
   }
 })
@@ -130,11 +122,10 @@ function getList() {
 function reset() {
   form.value = {
     id: null,
-    levelName: null,
-    levelCode: null,
+    name: null,
+    fee: null,
     description: null,
-    sortOrder: 0,
-    status: '0'
+    status: '1'
   }
   if (formRef.value) formRef.value.resetFields()
 }
@@ -143,7 +134,7 @@ function resetQuery() {
   queryParams.value = {
     pageNum: 1,
     pageSize: 10,
-    levelName: null,
+    name: null,
     status: null
   }
   getList()
@@ -191,13 +182,13 @@ function handleDelete(row) {
 }
 
 function handleStatusChange(row) {
-  let text = row.status === '0' ? '启用' : '停用'
-  proxy.$modal.confirm('确认要' + text + '等级"' + row.levelName + '"吗?').then(() => {
+  let text = row.status === '1' ? '启用' : '停用'
+  proxy.$modal.confirm('确认要' + text + '等级"' + row.name + '"吗?').then(() => {
     return updateLevel({ id: row.id, status: row.status })
   }).then(() => {
     proxy.$modal.msgSuccess(text + '成功')
   }).catch(() => {
-    row.status = row.status === '0' ? '1' : '0'
+    row.status = row.status === '1' ? '0' : '1'
   })
 }
 

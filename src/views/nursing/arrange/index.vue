@@ -61,17 +61,18 @@
     <!-- Tab 状态筛选 -->
     <div class="arrange-tabs">
       <el-radio-group v-model="queryParams.status" @change="changeStatus">
-        <el-radio-button :value="1">待执行</el-radio-button>
-        <el-radio-button :value="2">已执行</el-radio-button>
-        <el-radio-button :value="3">已取消</el-radio-button>
-      </el-radio-group>
+      <el-radio-button :value="0">待执行</el-radio-button>
+      <el-radio-button :value="1">已执行</el-radio-button>
+      <el-radio-button :value="2">已取消</el-radio-button>
+      <el-radio-button :value="3">执行中</el-radio-button>
+    </el-radio-group>
     </div>
 
     <!-- 数据表格 -->
     <el-table v-loading="loading" :data="taskList">
       <el-table-column label="序号" type="index" align="center" width="55" />
       <el-table-column label="老人姓名" align="center" prop="elderName" width="150" />
-      <el-table-column label="床位号" align="center" prop="bedNumber" width="120" />
+      <el-table-column label="床位号" align="center" prop="bedNo" width="120" />
       <el-table-column label="护理项目" align="center" prop="projectName" width="200" show-overflow-tooltip />
       <el-table-column label="项目类型" align="center" prop="taskType" width="140">
         <template #default="scope">
@@ -80,28 +81,28 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="护理员" align="center" prop="nursingName" width="180" show-overflow-tooltip />
+      <el-table-column label="护理员" align="center" prop="nurseName" width="180" show-overflow-tooltip />
       <el-table-column label="期望服务时间" align="center" prop="estimatedServerTime" width="180" />
       <el-table-column label="创建时间" align="center" prop="createTime" width="180" />
       <el-table-column label="操作" align="center" fixed="right" width="300">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleCheck(scope.row)">查看</el-button>
           <el-button
-            v-if="scope.row.status === 1 && scope.row.count !== 1"
+            v-if="scope.row.status === 0 && scope.row.count !== 1"
             link
             type="primary"
             icon="VideoPlay"
             @click="handleExecute(scope.row)"
           >执行</el-button>
           <el-button
-            v-if="scope.row.status === 1 && scope.row.count !== 1"
+            v-if="scope.row.status === 0 && scope.row.count !== 1"
             link
             type="primary"
             icon="Clock"
             @click="handleChangeDate(scope.row)"
           >改期</el-button>
           <el-button
-            v-if="scope.row.status === 1 && scope.row.count !== 1"
+            v-if="scope.row.status === 0 && scope.row.count !== 1"
             link
             type="primary"
             icon="CircleClose"
@@ -192,7 +193,7 @@ const data = reactive({
     timeData: null,
     startTime: null,
     endTime: null,
-    status: 1
+    status: 0
   }
 })
 
@@ -239,7 +240,7 @@ function resetQuery() {
   queryParams.value.timeData = null
   queryParams.value.startTime = null
   queryParams.value.endTime = null
-  queryParams.value.status = 1
+  queryParams.value.status = 0
   handleQuery()
 }
 
@@ -250,7 +251,7 @@ function handleCancel(row) {
 }
 
 function handleCancelSubmit(val) {
-  cancelPlan({ taskId: taskId.value, reason: val.reason }).then(() => {
+  cancelPlan(taskId.value).then(() => {
     proxy.$modal.msgSuccess('取消成功')
     cancelVisible.value = false
     cancelRef.value?.handleClear()
@@ -266,12 +267,11 @@ function handleExecute(row) {
 
 function handleExecuteSubmit(val) {
   const params = {
-    taskId: taskId.value,
     estimatedServerTime: dayjs(val.estimatedServerTime).format('YYYY-MM-DD HH:mm:ss'),
     taskImage: val.taskImage,
     mark: val.mark
   }
-  executePlan(params).then(res => {
+  executePlan(taskId.value, params).then(res => {
     if (res.code === 200) {
       proxy.$modal.msgSuccess('执行成功')
       executeVisible.value = false
@@ -291,7 +291,7 @@ function handleChangeDate(row) {
 }
 
 function handleTimeSubmit(val) {
-  changePlanTime({ taskId: taskId.value, estimatedServerTime: val.estimatedServerTime }).then(() => {
+  changePlanTime({ id: taskId.value, estimatedServerTime: val.estimatedServerTime }).then(() => {
     proxy.$modal.msgSuccess('修改成功')
     timeVisible.value = false
     timeRef.value?.handleClear()

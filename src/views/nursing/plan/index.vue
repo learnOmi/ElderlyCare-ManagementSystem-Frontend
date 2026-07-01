@@ -131,7 +131,7 @@ function getList() {
 function loadOptions() {
   listLevel({ pageSize: 100 }).then(response => {
     levelOptions.value = response.rows.map(item => ({
-      label: item.levelName,
+      label: item.name,
       value: item.id
     }))
   })

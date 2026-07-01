@@ -1,22 +1,13 @@
 <template>
   <div class="app-container">
     <el-form :model="queryParams" ref="queryRef" :inline="true" label-width="100px">
-      <el-form-item label="项目名称" prop="projectName">
-        <el-input v-model="queryParams.projectName" placeholder="请输入项目名称" clearable style="width: 200px" @keyup.enter="handleQuery" />
-      </el-form-item>
-      <el-form-item label="服务类型" prop="serveType">
-        <el-select v-model="queryParams.serveType" placeholder="请选择服务类型" clearable style="width: 130px">
-          <el-option label="生活护理" value="0" />
-          <el-option label="医疗护理" value="1" />
-          <el-option label="康复护理" value="2" />
-          <el-option label="心理护理" value="3" />
-          <el-option label="其他服务" value="4" />
-        </el-select>
+      <el-form-item label="项目名称" prop="name">
+        <el-input v-model="queryParams.name" placeholder="请输入项目名称" clearable style="width: 200px" @keyup.enter="handleQuery" />
       </el-form-item>
       <el-form-item label="状态" prop="status">
         <el-select v-model="queryParams.status" placeholder="请选择状态" clearable style="width: 120px">
-          <el-option label="启用" value="0" />
-          <el-option label="禁用" value="1" />
+          <el-option label="启用" value="1" />
+          <el-option label="禁用" value="0" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -37,19 +28,14 @@
     <el-table v-loading="loading" :data="listData" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="序号" width="60" align="center" prop="id" />
-      <el-table-column label="项目名称" prop="projectName" />
-      <el-table-column label="服务类型" width="100">
-        <template #default="scope">
-          {{ getServeTypeLabel(scope.row.serveType) }}
-        </template>
-      </el-table-column>
-      <el-table-column label="项目描述" prop="description" />
-      <el-table-column label="服务时长(分钟)" prop="duration" width="120" />
-      <el-table-column label="单价" prop="price" />
-      <el-table-column label="排序" prop="sortOrder" width="80" />
+      <el-table-column label="项目名称" prop="name" />
+      <el-table-column label="单位" prop="unit" width="80" />
+      <el-table-column label="单价" prop="price" width="100" />
+      <el-table-column label="排序号" prop="orderNo" width="80" />
+      <el-table-column label="护理要求" prop="nursingRequirement" show-overflow-tooltip />
       <el-table-column label="状态" width="80" align="center">
         <template #default="scope">
-          <el-switch v-model="scope.row.status" @change="handleStatusChange(scope.row)" active-value="0" inactive-value="1" />
+          <el-switch v-model="scope.row.status" @change="handleStatusChange(scope.row)" active-value="1" inactive-value="0" />
         </template>
       </el-table-column>
       <el-table-column label="创建时间" prop="createTime" width="180" />
@@ -65,29 +51,20 @@
 
     <el-dialog v-model="open" title="服务项目管理" width="500px" append-to-body>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item label="项目名称" prop="projectName">
-          <el-input v-model="form.projectName" placeholder="请输入项目名称" />
+        <el-form-item label="项目名称" prop="name">
+          <el-input v-model="form.name" placeholder="请输入项目名称" />
         </el-form-item>
-        <el-form-item label="服务类型" prop="serveType">
-          <el-select v-model="form.serveType" placeholder="请选择服务类型" style="width: 100%">
-            <el-option label="生活护理" value="0" />
-            <el-option label="医疗护理" value="1" />
-            <el-option label="康复护理" value="2" />
-            <el-option label="心理护理" value="3" />
-            <el-option label="其他服务" value="4" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="项目描述" prop="description">
-          <el-input v-model="form.description" type="textarea" :rows="3" placeholder="请输入项目描述" />
-        </el-form-item>
-        <el-form-item label="服务时长(分钟)" prop="duration">
-          <el-input-number v-model="form.duration" :min="1" :max="1440" placeholder="请输入服务时长" />
+        <el-form-item label="单位" prop="unit">
+          <el-input v-model="form.unit" placeholder="请输入单位（如：次/天/小时）" />
         </el-form-item>
         <el-form-item label="单价" prop="price">
-          <el-input v-model="form.price" placeholder="请输入单价" />
+          <el-input-number v-model="form.price" :min="0" :precision="2" placeholder="请输入单价" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="排序" prop="sortOrder">
-          <el-input-number v-model="form.sortOrder" :min="0" :max="999" placeholder="请输入排序" />
+        <el-form-item label="排序号" prop="orderNo">
+          <el-input-number v-model="form.orderNo" :min="0" :max="999" placeholder="请输入排序号" />
+        </el-form-item>
+        <el-form-item label="护理要求" prop="nursingRequirement">
+          <el-input v-model="form.nursingRequirement" type="textarea" :rows="3" placeholder="请输入护理要求" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -115,44 +92,30 @@ const total = ref(0)
 const queryRef = ref(null)
 const formRef = ref(null)
 
-const serveTypeLabels = {
-  '0': '生活护理',
-  '1': '医疗护理',
-  '2': '康复护理',
-  '3': '心理护理',
-  '4': '其他服务'
-}
-
 const data = reactive({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
-    projectName: null,
-    serveType: null,
+    name: null,
     status: null
   },
   form: {
     id: null,
-    projectName: null,
-    serveType: '0',
-    description: null,
-    duration: 30,
+    name: null,
+    unit: null,
     price: null,
-    sortOrder: 0,
-    status: '0'
+    orderNo: 0,
+    nursingRequirement: null,
+    status: '1'
   },
   rules: {
-    projectName: [
+    name: [
       { required: true, message: '项目名称不能为空', trigger: 'blur' }
     ]
   }
 })
 
 const { queryParams, form, rules } = toRefs(data)
-
-function getServeTypeLabel(type) {
-  return serveTypeLabels[type] || '未知'
-}
 
 function getList() {
   loading.value = true
@@ -169,13 +132,12 @@ function getList() {
 function reset() {
   form.value = {
     id: null,
-    projectName: null,
-    serveType: '0',
-    description: null,
-    duration: 30,
+    name: null,
+    unit: null,
     price: null,
-    sortOrder: 0,
-    status: '0'
+    orderNo: 0,
+    nursingRequirement: null,
+    status: '1'
   }
   if (formRef.value) formRef.value.resetFields()
 }
@@ -184,8 +146,7 @@ function resetQuery() {
   queryParams.value = {
     pageNum: 1,
     pageSize: 10,
-    projectName: null,
-    serveType: null,
+    name: null,
     status: null
   }
   getList()
@@ -233,13 +194,13 @@ function handleDelete(row) {
 }
 
 function handleStatusChange(row) {
-  let text = row.status === '0' ? '启用' : '停用'
-  proxy.$modal.confirm('确认要' + text + '项目"' + row.projectName + '"吗?').then(() => {
+  let text = row.status === '1' ? '启用' : '停用'
+  proxy.$modal.confirm('确认要' + text + '项目"' + row.name + '"吗?').then(() => {
     return updateProject({ id: row.id, status: row.status })
   }).then(() => {
     proxy.$modal.msgSuccess(text + '成功')
   }).catch(() => {
-    row.status = row.status === '0' ? '1' : '0'
+    row.status = row.status === '1' ? '0' : '1'
   })
 }
 

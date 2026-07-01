@@ -42,3 +42,11 @@ export function delRoomType(id) {
     method: 'delete'
   })
 }
+
+// 查询全部房型（下拉框用）
+export function listRoomTypeAll() {
+  return request({
+    url: '/nursing/roomType/listAll',
+    method: 'get'
+  })
+}

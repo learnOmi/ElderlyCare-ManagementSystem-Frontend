@@ -25,7 +25,7 @@
           <el-option
             v-for="item in roomTypeList"
             :key="item.id"
-            :label="item.roomTypeName"
+            :label="item.name"
             :value="item.id"
           />
         </el-select>
@@ -152,7 +152,7 @@
                 <el-option
                   v-for="item in roomTypeList"
                   :key="item.id"
-                  :label="item.roomTypeName"
+                  :label="item.name"
                   :value="item.id"
                 />
               </el-select>
@@ -214,7 +214,7 @@ import {
   delRoom
 } from '@/api/nursing/room'
 import { listFloor } from '@/api/nursing/floor'
-import { listRoomType } from '@/api/nursing/roomType'
+import { listRoomTypeAll } from '@/api/nursing/roomType'
 
 const { proxy } = getCurrentInstance()
 
@@ -271,7 +271,7 @@ const getFloorName = (id) => {
 
 const getRoomTypeName = (id) => {
   const item = roomTypeList.value.find(r => r.id === id)
-  return item ? item.roomTypeName : '未知'
+  return item ? item.name : '未知'
 }
 
 // ---------- 查询 ----------
@@ -293,8 +293,8 @@ function getAllFloors() {
 }
 
 function getAllRoomTypes() {
-  listRoomType().then(response => {
-    roomTypeList.value = response.rows || response.data || []
+  listRoomTypeAll().then(response => {
+    roomTypeList.value = response.data || []
   })
 }
 
